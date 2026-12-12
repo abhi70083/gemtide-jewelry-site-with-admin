@@ -1,27 +1,10 @@
 import { request } from '../utils/request';
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import './storefront.css';
 import { motion, AnimatePresence } from 'framer-motion';
 import { initialProducts } from '../data/products';
-import { 
-  ArrowRight, 
-  X, 
-  Menu, 
-  Diamond, 
-  ShoppingCart, 
-  Plus, 
-  Minus, 
-  Trash2, 
-  Check, 
-  Award, 
-  ShieldCheck, 
-  Truck, 
-  Sparkles,
-  Heart
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ArrowUpDown, Search, ShoppingBag, Menu, X, ShoppingCart, Plus, Minus, Trash2, Check, Truck, Sparkles, Heart, ImageOff } from 'lucide-react';
 import { effectivePrice, formatPrice } from '../utils/pricing';
-import Hero3D from '../components/Hero3D';
-import WhatsAppChat from '../components/WhatsAppChat';
 import type { Product } from '../types';
 
 function storedList<T>(key: string): T[] {
@@ -53,26 +36,20 @@ interface CartItem {
   quantity: number;
 }
 
+function Photo({product,eager=false}:{product:Product;eager?:boolean}) {
+  const [failed,setFailed]=useState('');
+  return !product.image||failed===product.image
+    ? <span className="gt-missing"><ImageOff/>Photo unavailable</span>
+    : <img src={product.image} alt={product.name} loading={eager?'eager':'lazy'} onError={()=>setFailed(product.image)}/>;
+}
+
 const LandingPage: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [activeCategory, setActiveCategory] = useState('All');
   const [products, setProducts] = useState<Product[]>(() => loadProducts());
   const [cart, setCart] = useState<CartItem[]>(() => storedList<CartItem>('gemtide-cart').filter(i => i?.product && i.quantity > 0));
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [activeMoreTab, setActiveMoreTab] = useState<'bags' | 't-shirts' | 'artifacts'>('bags');
-
-  const handleScrollToMoreTab = (tab: 'bags' | 't-shirts' | 'artifacts') => {
-    setActiveMoreTab(tab);
-    setTimeout(() => {
-      const element = document.getElementById('more');
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }, 100);
-  };
-
   const [checkoutForm, setCheckoutForm] = useState({
     name: '',
     phone: '',
@@ -107,6 +84,10 @@ const LandingPage: React.FC = () => {
           if (!Array.isArray(data.products)) throw new Error('Invalid catalog');
           const list = data.products.filter(p => p.active !== false);
           setProducts(list);
+          setCart(items => items.map(item => {
+            const latest = list.find(p => p.id === item.product.id);
+            return { ...item, product: latest || { ...item.product, stock: 0, active: false } };
+          }));
           revision.current = data.revision;
           localStorageSafe(STORAGE_KEY, list);
         }
@@ -124,18 +105,13 @@ const LandingPage: React.FC = () => {
     };
     const pollInterval = setInterval(check, 5000);
     document.addEventListener('visibilitychange', check);
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 30);
-    };
-
-    window.addEventListener('scroll', handleScroll);
     window.addEventListener('focus', refreshProducts);
     window.addEventListener('storage', onPublish);
 
     return () => {
       clearInterval(pollInterval);
       document.removeEventListener('visibilitychange', check);
-      window.removeEventListener('scroll', handleScroll);
+
       window.removeEventListener('focus', refreshProducts);
       window.removeEventListener('storage', onPublish);
     };
@@ -161,9 +137,44 @@ const LandingPage: React.FC = () => {
       .catch(() => console.warn('Favorite retained on this device only.'));
   };
 
-  const filteredProducts = products.filter(p =>
-    activeCategory === 'All' || (p.category || 'Rings').trim().toLowerCase() === activeCategory.toLowerCase()
-  );
+  const [query,setQuery]=useState('');
+  const [sort,setSort]=useState('');
+  const [saved,setSaved]=useState(false);
+  const [slide,setSlide]=useState(0);
+  const [detail,setDetail]=useState<number|null>(null);
+  const searchRef=React.useRef<HTMLInputElement>(null);
+  const dialogRef=React.useRef<HTMLDialogElement>(null);
+  const selected=products.find(p=>p.id===detail);
+  const features=products.filter(p=>p.image&&p.stock>0).sort((a,b)=>Number(b.image.startsWith('data:'))-Number(a.image.startsWith('data:'))).slice(0,4);
+  const feature=features[slide%features.length];
+  const savedCount=products.filter(p=>favorites.includes(p.id)).length;
+  const browse=(onlySaved=false)=>{
+    setSaved(onlySaved);setQuery('');setActiveCategory('All');setIsMenuOpen(false);
+    document.getElementById('collections')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  };
+  useEffect(()=>{
+    if(selected)dialogRef.current?.showModal();
+    else setDetail(null);
+  },[selected]);
+  useEffect(()=>{
+    const close=(e:KeyboardEvent)=>{
+      if(e.key!=='Escape'||placing||selected)return;
+      if(isCheckoutOpen)setIsCheckoutOpen(false);
+      else if(isCartOpen)setIsCartOpen(false);
+      else setIsMenuOpen(false);
+    };
+    if(selected||isCartOpen||isCheckoutOpen)document.body.style.overflow='hidden';
+    window.addEventListener('keydown',close);
+    return ()=>{window.removeEventListener('keydown',close);document.body.style.overflow=''};
+  },[selected,isCartOpen,isCheckoutOpen,placing]);
+  const amount=(p:Product)=>effectivePrice(p.price,p.offer);
+  const price=(p:Product)=><span className="gt-price">{formatPrice(amount(p))}{p.offer>0&&<del>{formatPrice(p.price)}</del>}</span>;
+  const heart=(p:Product)=><button className="gt-heart" aria-label={'Save '+p.name} aria-pressed={favorites.includes(p.id)} onClick={e=>toggleFavorite(p.id,e)}><Heart size={18} fill={favorites.includes(p.id)?'currentColor':'none'}/></button>;
+  const filteredProducts=products.filter(p=>
+    (!saved||favorites.includes(p.id)) &&
+    (activeCategory==='All'||(p.category||'Rings').trim().toLowerCase()===activeCategory.toLowerCase()) &&
+    [p.name,p.tag,p.category].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+  ).sort((a,b)=>sort==='asc'?amount(a)-amount(b):sort==='desc'?amount(b)-amount(a):sort==='sale'?b.offer-a.offer:0);
 
   const addToCart = (product: Product, e?: React.MouseEvent) => {
     if (e) {
@@ -193,7 +204,7 @@ const LandingPage: React.FC = () => {
       if (item.product.id === productId) {
         const nextQty = item.quantity + delta;
         if (nextQty <= 0) return null;
-        if (nextQty > item.product.stock) {
+        if (delta > 0 && nextQty > item.product.stock) {
           alert(`Only ${item.product.stock} units are in stock.`);
           return item;
         }
@@ -207,6 +218,11 @@ const LandingPage: React.FC = () => {
     setCart(prev => prev.filter(item => item.product.id !== productId));
   };
 
+  const inventoryIssue = cart.some(item => item.product.stock < item.quantity);
+  useEffect(() => {
+    if (inventoryIssue && !placing) setIsCheckoutOpen(false);
+  }, [inventoryIssue,placing]);
+
   const cartTotal = cart.reduce((sum, item) => 
     sum + effectivePrice(item.product.price, item.product.offer) * item.quantity, 0
   );
@@ -219,7 +235,7 @@ const LandingPage: React.FC = () => {
 
   const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (placing) return;
+    if (placing || inventoryIssue || !cart.length) return;
     if (!checkoutForm.name || !checkoutForm.phone || !checkoutForm.address) {
       alert('Please fill in all details.');
       return;
@@ -293,670 +309,88 @@ Thank you for shopping with GemTide!`;
     setCart([]);
     setCheckoutForm({ name: '', phone: '', address: '', paymentMethod: 'phonepe' });
     setIsCheckoutOpen(false);
+    setIsCartOpen(false);
     setOrderSuccess(true);
     window.location.assign(whatsappUrl);
   };
 
   return (
-    <div className="relative min-h-screen bg-slate-50 text-slate-800 overflow-x-hidden selection:bg-brand-green/20 selection:text-brand-green font-sans">
-      
-      {/* Background Glowing Blurs */}
-      <div className="absolute top-0 left-[-10%] w-[60vw] h-[60vw] rounded-full blur-[160px] ambient-glow-1 pointer-events-none z-0" />
-      <div className="absolute top-[60vh] right-[-10%] w-[55vw] h-[55vw] rounded-full blur-[180px] ambient-glow-2 pointer-events-none z-0" />
-      <div className="absolute top-[170vh] left-[-20%] w-[65vw] h-[65vw] rounded-full blur-[200px] ambient-glow-3 pointer-events-none z-0" />
-      <div className="absolute bottom-[20vh] right-[-15%] w-[50vw] h-[50vw] rounded-full blur-[180px] ambient-glow-1 pointer-events-none z-0" />
-
-      {catalogError && <div role="alert" className="fixed bottom-4 left-4 z-50 bg-white p-3 shadow rounded">Catalog unavailable. Prices may be outdated. <button onClick={refreshProducts}>Retry</button></div>}
-      <WhatsAppChat />
-
-      {/* Navbar - Modern Light Glassmorphic Pill */}
-      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled 
-          ? 'bg-white/80 backdrop-blur-xl border-b border-slate-200 py-3 sm:py-4 shadow-sm' 
-          : 'bg-transparent py-4 sm:py-6 md:py-8'
-      }`}>
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between px-4 sm:px-6 md:px-12">
-          <Link to="/" className="relative z-50 flex items-center gap-2.5 group">
-            <img src="/logo.png" alt="GemTide" className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl object-cover border border-brand-green/20 shadow-xs transition-transform duration-300 group-hover:scale-105" />
-            <span className="text-xl sm:text-2xl md:text-3xl font-extrabold font-serif tracking-[0.12em] text-slate-900 transition-colors duration-300 group-hover:text-brand-green">
-              GEMTIDE
-            </span>
-          </Link>
-
-          {/* Desktop Navigation Links */}
-          <div className="hidden md:flex items-center gap-12 text-[10px] font-tech font-bold tracking-[0.25em] uppercase text-slate-500">
-            <a href="#collections" className="hover:text-brand-green transition-all duration-300">Collections</a>
-            <a href="#about" className="hover:text-brand-green transition-all duration-300">About Us</a>
-            
-            {/* Hover dropdown for More */}
-            <div className="relative group/more-menu">
-              <button className="flex items-center gap-1 hover:text-brand-green uppercase transition-all duration-300 tracking-[0.25em] py-2 font-bold font-tech text-[10px]">
-                <span>More</span>
-                <span className="text-[7px] transition-transform duration-300 group-hover/more-menu:rotate-180">▼</span>
-              </button>
-              <div className="absolute top-[100%] left-1/2 -translate-x-1/2 pt-3 opacity-0 pointer-events-none group-hover/more-menu:opacity-100 group-hover/more-menu:pointer-events-auto transition-all duration-300 z-50">
-                <div className="bg-white/95 backdrop-blur-md border border-slate-200 py-3.5 px-5 rounded-2xl shadow-lg flex flex-col gap-3 min-w-[140px] text-left">
-                  <button 
-                    onClick={() => handleScrollToMoreTab('bags')} 
-                    className="hover:text-brand-green transition-colors duration-200 text-left font-tech text-[9px] font-bold tracking-widest uppercase block whitespace-nowrap"
-                  >
-                    Bags
-                  </button>
-                  <button 
-                    onClick={() => handleScrollToMoreTab('t-shirts')} 
-                    className="hover:text-brand-green transition-colors duration-200 text-left font-tech text-[9px] font-bold tracking-widest uppercase block whitespace-nowrap"
-                  >
-                    T-Shirts
-                  </button>
-                  <button 
-                    onClick={() => handleScrollToMoreTab('artifacts')} 
-                    className="hover:text-brand-green transition-colors duration-200 text-left font-tech text-[9px] font-bold tracking-widest uppercase block whitespace-nowrap"
-                  >
-                    Artifacts
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <a href="#contact" className="hover:text-brand-green transition-all duration-300">Support</a>
+    <div className="gt" id="top">
+      <div className="gt-strip"><Truck size={15}/> Free delivery on orders of ₹699 and above</div>
+      <header className="gt-nav">
+        <nav aria-label="Shop">
+          <button className="gt-mobile" aria-label="Toggle menu" aria-expanded={isMenuOpen} onClick={()=>setIsMenuOpen(!isMenuOpen)}>{isMenuOpen?<X/>:<Menu/>}</button>
+          <button className="gt-desktop" onClick={()=>browse()}>Shop all</button>
+          <a className="gt-desktop" href="#about">Our story</a>
+          <a className="gt-desktop" href="#contact">Contact</a>
+        </nav>
+        <a href="#top" className="gt-logo" onClick={()=>setIsMenuOpen(false)}>GEMTIDE</a>
+        <nav aria-label="Shopping tools">
+          <button aria-label="Search" onClick={()=>{browse();searchRef.current?.focus({preventScroll:true})}}><Search/></button>
+          <button aria-label="Saved items" aria-pressed={saved} onClick={()=>browse(!saved)}><Heart fill={saved?'currentColor':'none'}/>{savedCount>0&&<small>{savedCount}</small>}</button>
+          <button aria-label="Open cart" onClick={()=>{setIsMenuOpen(false);setIsCartOpen(true)}}><ShoppingBag/>{cartItemsCount>0&&<small>{cartItemsCount}</small>}</button>
+        </nav>
+        {isMenuOpen&&<div className="gt-links"><button onClick={()=>browse()}>Shop all</button><a href="#about" onClick={()=>setIsMenuOpen(false)}>Our story</a><a href="#contact" onClick={()=>setIsMenuOpen(false)}>Contact</a></div>}
+      </header>
+      <main>
+        {feature && <section className="gt-hero" aria-label="Featured pieces">
+          <div className="gt-scene" key={feature.id}><Photo product={feature} eager/></div>
+          <div className="gt-intro">
+            <div className="gt-label"><span/> The GemTide edit</div>
+            <h1>Everyday <i>icons.</i></h1>
+            <p>Stack a ring, layer a chain, or let one piece do all the talking.</p>
+            <button className="gt-cta" onClick={()=>browse()}>Shop the collection <ArrowRight size={18}/></button>
           </div>
-
-          <div className="hidden md:flex items-center gap-6">
-            <button 
-              onClick={() => setIsCartOpen(true)}
-              className="relative flex items-center gap-2.5 bg-brand-green hover:bg-brand-green-dark text-white px-6 py-2.5 text-[10px] font-bold uppercase tracking-[0.18em] transition-all duration-300 rounded-full shadow-md"
-            >
-              <ShoppingCart size={12} />
-              <span>Cart ({cartItemsCount})</span>
-            </button>
+          {features.length>1&&<div className="gt-controls">
+            <button aria-label="Previous feature" onClick={()=>setSlide((slide+features.length-1)%features.length)}><ArrowLeft/></button>
+            <span>{String(slide%features.length+1).padStart(2,'0')} / {String(features.length).padStart(2,'0')}</span>
+            <button aria-label="Next feature" onClick={()=>setSlide((slide+1)%features.length)}><ArrowRight/></button>
+          </div>}
+          <button className="gt-caption" onClick={()=>setDetail(feature.id)}><span>{feature.name}<small>{price(feature)}</small></span><ArrowUpRight/></button>
+        </section>}
+        <section id="collections" className="gt-catalog">
+          <div className="gt-tools">
+            <h2>{saved?'Saved pieces':'The collection'}</h2>
+            <div className="gt-search"><Search size={17}/><input ref={searchRef} type="search" aria-label="Search products" placeholder="Search pieces" value={query} onChange={e=>setQuery(e.target.value)}/></div>
+            <label className="gt-sort"><ArrowUpDown size={16}/><select aria-label="Sort products" value={sort} onChange={e=>setSort(e.target.value)}>
+              <option value="">Featured</option><option value="asc">Price ↑</option><option value="desc">Price ↓</option><option value="sale">Discount</option>
+            </select></label>
           </div>
-
-          {/* Mobile Navigation Icons */}
-          <div className="flex items-center gap-4 md:hidden">
-            <button 
-              onClick={() => setIsCartOpen(true)}
-              className="relative p-2 text-slate-800 hover:text-brand-green transition-colors"
-            >
-              <ShoppingCart size={20} />
-              {cartItemsCount > 0 && (
-                <span className="absolute top-0 right-0 bg-brand-green text-white text-[8px] font-black w-4 h-4 rounded-full flex items-center justify-center">
-                  {cartItemsCount}
-                </span>
-              )}
-            </button>
-            <button
-              className="relative z-50 text-slate-800 p-2 hover:text-brand-green transition-colors"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-            >
-              {isMenuOpen ? <X size={22} strokeWidth={1.5} /> : <Menu size={22} strokeWidth={1.5} />}
-            </button>
+          <div className="gt-tabs">
+            {saved&&<button onClick={()=>browse()}>Exit saved <X size={13}/></button>}
+            {categories.map(c=><button key={c} aria-pressed={activeCategory===c} onClick={()=>setActiveCategory(c)}>{c}</button>)}
+            <span aria-live="polite">{filteredProducts.length} {filteredProducts.length===1?'piece':'pieces'}</span>
           </div>
-        </div>
-      </nav>
-
-      {/* Mobile Menu Fullscreen Overlay */}
-      <AnimatePresence>
-        {isMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-0 z-[45] bg-white/98 backdrop-blur-3xl flex flex-col items-center justify-center gap-6 sm:gap-8 p-6 overflow-y-auto"
-          >
-            <a href="#collections" onClick={() => setIsMenuOpen(false)} className="text-2xl sm:text-3xl font-serif font-bold text-slate-800 hover:text-brand-green tracking-widest transition-colors duration-300">Collections</a>
-            <a href="#about" onClick={() => setIsMenuOpen(false)} className="text-2xl sm:text-3xl font-serif font-bold text-slate-800 hover:text-brand-green tracking-widest transition-colors duration-300">About Us</a>
-            
-            {/* Expandable sub-links for More in Mobile */}
-            <div className="flex flex-col items-center gap-3 border-y border-slate-100 py-4 w-full max-w-xs">
-              <span className="text-[10px] font-tech font-bold uppercase tracking-[0.25em] text-slate-400">More Collections</span>
-              <div className="flex flex-wrap justify-center gap-4 sm:gap-6">
-                <button 
-                  onClick={() => { setIsMenuOpen(false); handleScrollToMoreTab('bags'); }} 
-                  className="text-base sm:text-lg font-serif font-bold text-slate-700 hover:text-brand-green tracking-widest transition-colors"
-                >
-                  Bags
-                </button>
-                <button 
-                  onClick={() => { setIsMenuOpen(false); handleScrollToMoreTab('t-shirts'); }} 
-                  className="text-base sm:text-lg font-serif font-bold text-slate-700 hover:text-brand-green tracking-widest transition-colors"
-                >
-                  T-Shirts
-                </button>
-                <button 
-                  onClick={() => { setIsMenuOpen(false); handleScrollToMoreTab('artifacts'); }} 
-                  className="text-base sm:text-lg font-serif font-bold text-slate-700 hover:text-brand-green tracking-widest transition-colors"
-                >
-                  Artifacts
-                </button>
+          {catalogError&&<p role="alert">Showing the last available catalog. <button className="underline" onClick={refreshProducts}>Retry</button></p>}
+          {!filteredProducts.length&&<div className="gt-empty"><h3>{saved&&!savedCount?'No saved pieces yet':'No matching pieces'}</h3>
+            <p>{saved&&!savedCount?'Tap a heart to keep a piece here.':'Try a different category or search.'}</p>
+            <button className="gt-cta" onClick={()=>browse()}>Browse all pieces</button></div>}
+          <div className="gt-grid">
+            {filteredProducts.map(p=><article key={p.id}>
+              <div className="gt-frame">
+                <button className="gt-photo" aria-label={'View '+p.name} onClick={()=>setDetail(p.id)}><Photo product={p}/></button>
+                {heart(p)}
+                {(p.stock<1||p.offer>0)&&<span className="gt-badge">{p.stock<1?'Sold out':p.offer+'% off'}</span>}
               </div>
-            </div>
-
-            <a href="#contact" onClick={() => setIsMenuOpen(false)} className="text-2xl sm:text-3xl font-serif font-bold text-slate-800 hover:text-brand-green tracking-widest transition-colors duration-300">Support</a>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <main className="relative z-10 mx-auto max-w-[1400px] px-4 sm:px-6 md:px-12 pb-24 sm:pb-32">
-
-        {/* HERO SECTION - SLEEK SILVER & JADE */}
-        <section className="relative min-h-[85vh] sm:min-h-[95vh] flex flex-col lg:flex-row items-center justify-between pt-24 sm:pt-32 border-b border-slate-200/60 pb-16 sm:pb-24 gap-8 lg:gap-12">
-          
-          <div className="relative z-10 max-w-2xl text-left flex-shrink-0 w-full">
-            <div className="inline-flex items-center gap-2 mb-4 sm:mb-6 text-brand-green font-tech text-[9px] sm:text-[11px] uppercase tracking-[0.25em] sm:tracking-[0.3em] font-bold bg-brand-green/10 px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-brand-green/20">
-              <Diamond size={10} className="text-brand-green animate-pulse" />
-              <span>PREMIUM MODERN JEWELRY STORE</span>
-            </div>
-
-            <h1 className="font-serif text-[2.4rem] min-[380px]:text-[2.8rem] sm:text-[4.5rem] md:text-[6rem] lg:text-[6.8rem] font-extrabold text-slate-900 tracking-tight mb-4 sm:mb-8 leading-[1.08] sm:leading-[1.05]">
-              BOLD <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-green to-brand-green-accent">FORM.</span><br />
-              GEN Z AESTHETIC.
-            </h1>
-
-            <p className="max-w-md text-slate-500 text-xs sm:text-sm font-sans font-light leading-relaxed tracking-wide mb-8 sm:mb-10">
-              Minimalist streetwear jewelry designed for Gen Z style. Ready-to-wear pieces crafted from durable alloys and polished chrome—perfect for daily expression.
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 items-stretch sm:items-center pointer-events-auto w-full sm:w-auto">
-              <a
-                href="#collections"
-                className="px-8 py-3.5 rounded-full bg-brand-green hover:bg-brand-green-dark text-white text-[10px] font-bold uppercase tracking-[0.2em] transition-all duration-300 shadow-md text-center"
-              >
-                Explore Collection
-              </a>
-              <a
-                href="#contact"
-                className="inline-flex items-center justify-center gap-3 text-slate-800 hover:text-brand-green transition-colors text-[10px] font-bold uppercase tracking-[0.2em] py-2 sm:py-0"
-              >
-                <span>WhatsApp Support</span>
-                <ArrowRight size={14} />
-              </a>
-            </div>
-
-            {/* Featured Item Card */}
-            <div className="mt-8 sm:mt-12 bg-white border border-slate-200/80 p-3.5 sm:p-4.5 rounded-2xl max-w-sm flex items-center gap-3.5 sm:gap-4.5 shadow-sm">
-              <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-brand-green/10 flex items-center justify-center text-brand-green font-bold text-xs shrink-0">
-                ✦
-              </div>
-              <div className="flex flex-col">
-                <span className="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-wider font-tech">Featured Item</span>
-                <span className="text-xs sm:text-sm font-bold text-slate-800 tracking-wide font-sans mt-0.5">Aurelia Serpent Band</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: 3D rotating gemstone viewport + Floating Tags */}
-          <div className="relative w-full lg:w-[500px] h-[300px] sm:h-[400px] md:h-[500px] flex items-center justify-center flex-grow">
-            
-            {/* Ambient halo behind 3D Canvas */}
-            <div className="absolute w-[240px] h-[240px] sm:w-[320px] sm:h-[320px] md:w-[460px] md:h-[460px] rounded-full border border-slate-200 pointer-events-none flex items-center justify-center z-0">
-              <div className="w-[85%] h-[85%] rounded-full border border-slate-200/60 flex items-center justify-center animate-spin" style={{ animationDuration: '60s' }}>
-                <div className="w-2 h-2 bg-brand-green rounded-full absolute top-0" />
-              </div>
-            </div>
-
-            <Hero3D image={products[0]?.image} />
-
-            {/* Floating details tags */}
-            <div className="absolute inset-0 flex flex-col justify-between p-2.5 sm:p-4 pointer-events-none z-10 font-tech">
-              <div className="flex flex-wrap sm:flex-nowrap justify-between items-start gap-2">
-                <div className="bg-white/90 backdrop-blur-md border border-slate-200 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-center shadow-xs">
-                  <span className="text-[8px] sm:text-[9px] font-bold text-brand-green uppercase tracking-widest block">✦ 100% Aesthetic Guarantee</span>
-                </div>
-                <div className="bg-white/90 backdrop-blur-md border border-slate-200 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-center shadow-xs hidden min-[400px]:block">
-                  <span className="text-[8px] sm:text-[9px] font-bold text-slate-800 uppercase tracking-widest block">5000+ Happy Customers</span>
-                </div>
-              </div>
-              <div className="flex flex-wrap sm:flex-nowrap justify-between items-end gap-2">
-                <div className="bg-white/90 backdrop-blur-md border border-slate-200 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-center shadow-xs hidden sm:block">
-                  <span className="text-[8px] sm:text-[9px] font-bold text-brand-green uppercase tracking-widest block">✦ Premium Alloy Finish</span>
-                </div>
-                {/* Visual Auction Countdown timer */}
-                <div className="bg-white/95 backdrop-blur-md border border-slate-200 p-2 sm:p-3 rounded-2xl flex gap-2 sm:gap-3 text-center shadow-sm">
-                  <div className="flex flex-col">
-                    <span className="text-slate-800 text-xs font-bold font-sans">12</span>
-                    <span className="text-[7px] text-slate-400 uppercase">Days</span>
-                  </div>
-                  <div className="text-slate-400 text-xs font-bold">:</div>
-                  <div className="flex flex-col">
-                    <span className="text-slate-800 text-xs font-bold font-sans">08</span>
-                    <span className="text-[7px] text-slate-400 uppercase">Hrs</span>
-                  </div>
-                  <div className="text-slate-400 text-xs font-bold">:</div>
-                  <div className="flex flex-col">
-                    <span className="text-brand-green text-xs font-bold font-sans">43</span>
-                    <span className="text-[7px] text-slate-400 uppercase">Sec</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+              <button className="gt-name" onClick={()=>setDetail(p.id)}>{p.name}</button>
+              <p>{p.tag}</p>
+              <div className="gt-buy">{price(p)}<button disabled={p.stock<1} onClick={()=>addToCart(p)}><Plus size={15}/> {p.stock?'Add to Cart':'Sold out'}</button></div>
+            </article>)}
           </div>
         </section>
-
-        {/* BRANDS / FEATURE BANNER (Marquee) */}
-        <div className="w-full border-y border-slate-200 bg-white/60 backdrop-blur-md overflow-hidden py-5 sm:py-8 my-10 sm:my-20">
-          <div className="animate-marquee whitespace-nowrap flex gap-12 sm:gap-20 items-center font-tech font-bold text-[9px] sm:text-[10px] text-slate-600 uppercase tracking-[0.25em] sm:tracking-[0.3em]">
-            <span>FREE EXPRESS DELIVERY IN INDIA</span>
-            <span className="text-brand-green text-xs">✦</span>
-            <span>DESIGNED WITH HANDS</span>
-            <span className="text-brand-green text-xs">✦</span>
-            <span>SECURE UPI PAYMENTS</span>
-            <span className="text-brand-green text-xs">✦</span>
-            <span>FREE EXPRESS DELIVERY IN INDIA</span>
-            <span className="text-brand-green text-xs">✦</span>
-            <span>DESIGNED WITH HANDS</span>
-            <span className="text-brand-green text-xs">✦</span>
-            <span>SECURE UPI PAYMENTS</span>
-          </div>
-        </div>
-
-        {/* COLLECTIONS GRID */}
-        <section id="collections" className="py-12 sm:py-20 scroll-mt-24">
-          <div className="mb-10 sm:mb-20 flex flex-col xl:flex-row justify-between xl:items-end gap-6 sm:gap-8 pb-6 sm:pb-10 border-b border-slate-200">
-            <div>
-              <span className="text-[9px] sm:text-[10px] font-tech uppercase tracking-[0.25em] text-brand-green font-bold bg-brand-green/10 px-3 py-1.5 rounded-full border border-brand-green/20">LIMITED RELEASES</span>
-              <h2 className="font-serif text-3xl sm:text-5xl md:text-6xl text-slate-900 font-bold mt-3 sm:mt-4">Signature Catalog</h2>
-            </div>
-            
-            {/* Category Filter Bar - Horizontally Scrollable Pills on Mobile */}
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none flex-nowrap md:flex-wrap pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
-              {categories.map(cat => (
-                <button
-                  key={cat}
-                  onClick={() => setActiveCategory(cat)}
-                  className={`relative px-4 sm:px-6 py-2.5 sm:py-3 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.18em] sm:tracking-[0.2em] transition-all duration-350 rounded-full border whitespace-nowrap shrink-0 ${
-                    activeCategory === cat
-                      ? 'bg-brand-green border-transparent text-white font-bold shadow-sm'
-                      : 'border-slate-200 hover:border-brand-green/45 text-slate-500 hover:text-slate-800 bg-white shadow-xs'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Product Grid */}
-          {filteredProducts.length === 0 ? (
-            <div className="text-center py-28 border border-slate-200 bg-white rounded-3xl flex flex-col items-center justify-center shadow-xs">
-              <Sparkles className="text-brand-green/20 mb-4 animate-spin" style={{ animationDuration: '10s' }} size={32} />
-              <p className="text-slate-500 text-[10px] font-tech uppercase tracking-[0.25em]">No active artifacts in this category.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6 md:gap-12">
-              {filteredProducts.map(product => {
-                const isOutOfStock = product.stock <= 0;
-                const finalPrice = effectivePrice(product.price, product.offer);
-                const isFav = favorites.includes(product.id);
-
-                return (
-                  <motion.div
-                    key={product.id}
-                    layout
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.4 }}
-                    className="group relative flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-100 hover:border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden"
-                  >
-                    {/* Image Box */}
-                    <div className="relative aspect-[3/4] overflow-hidden bg-slate-50 m-2 sm:m-3 rounded-xl sm:rounded-2xl border border-slate-100">
-                      <img
-                        key={product.image}
-                        src={product.image}
-                        alt={product.name}
-                        className="w-full h-full object-contain object-center group-hover:scale-[1.02] transition-transform duration-700"
-                        loading="lazy"
-                      />
-
-                      {/* Favorite Button */}
-                      <button
-                        onClick={(e) => toggleFavorite(product.id, e)}
-                        className={`absolute top-2.5 right-2.5 sm:top-5 sm:right-5 p-1.5 sm:p-2.5 rounded-full backdrop-blur-md border transition-all duration-300 z-20 ${
-                          isFav 
-                            ? 'bg-brand-green border-brand-green text-white shadow-sm' 
-                            : 'bg-white/80 border-slate-200 text-slate-700 hover:border-brand-green hover:text-brand-green'
-                        }`}
-                      >
-                        <Heart size={12} fill={isFav ? 'currentColor' : 'none'} strokeWidth={isFav ? 0 : 2} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                      </button>
-
-                      {/* Sold Out Overlay */}
-                      {isOutOfStock && (
-                        <div className="absolute inset-0 bg-white/80 backdrop-blur-xs flex items-center justify-center z-10 p-2 text-center">
-                          <span className="text-[8px] sm:text-[9px] tracking-[0.2em] sm:tracking-[0.3em] font-tech uppercase font-bold text-slate-800 border border-slate-200 px-3 sm:px-5 py-1.5 sm:py-2.5 bg-white/95 rounded-full shadow-xs">
-                            OUT OF STOCK
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Elegant Offer Badge */}
-                      {product.offer > 0 && !isOutOfStock && (
-                        <div className="absolute bottom-2.5 left-2.5 sm:bottom-5 sm:left-5 bg-white/90 backdrop-blur-md text-brand-green text-[8px] sm:text-[9px] font-tech font-bold uppercase tracking-[0.12em] sm:tracking-[0.15em] px-2.5 sm:px-3.5 py-1 sm:py-1.5 border border-slate-200 rounded-full shadow-xs">
-                          {product.offer}% OFF
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Meta/Text Info */}
-                    <div className="p-3.5 sm:p-7 flex flex-col flex-grow">
-                      <div className="flex justify-between items-center text-[8px] sm:text-[9px] font-tech text-slate-400 uppercase tracking-[0.15em] sm:tracking-[0.2em] font-semibold">
-                        <span className="whitespace-pre-wrap break-words min-w-0 normal-case tracking-normal text-xs text-slate-600">{product.tag}</span>
-                        {product.stock <= 4 && product.stock > 0 && (
-                          <span className="text-brand-green tracking-widest font-bold hidden sm:inline">ONLY {product.stock} LEFT</span>
-                        )}
-                      </div>
-
-                      <h3 className="font-serif text-sm sm:text-2xl text-slate-900 font-bold mt-1.5 sm:mt-3 group-hover:text-brand-green transition-colors duration-300 break-words">
-                        {product.name}
-                      </h3>
-
-                      <div className="mt-2.5 sm:mt-5 flex items-baseline gap-2 sm:gap-3">
-                        <span className="text-xs sm:text-base font-bold text-slate-900 tracking-wide">
-                          {formatPrice(finalPrice)}
-                        </span>
-                        {product.offer > 0 && (
-                          <span className="text-[10px] sm:text-xs text-slate-400 line-through tracking-wider">
-                            {formatPrice(product.price)}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Acquire Button */}
-                      <div className="mt-4 sm:mt-8 pt-3 sm:pt-6 border-t border-slate-100 mt-auto">
-                        <button
-                          onClick={(e) => addToCart(product, e)}
-                          disabled={isOutOfStock}
-                          className={`w-full py-2.5 sm:py-3.5 text-center text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.18em] sm:tracking-[0.25em] transition-all duration-300 rounded-full border ${
-                            isOutOfStock
-                              ? 'bg-transparent border-slate-100 text-slate-300 cursor-not-allowed'
-                              : 'bg-brand-green hover:bg-brand-green-dark border-transparent text-white shadow-xs hover:shadow-md'
-                          }`}
-                        >
-                          {isOutOfStock ? 'Sold Out' : 'Add to Cart'}
-                        </button>
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* MORE COLLECTION SECTION */}
-        <section id="more" className="py-12 sm:py-20 border-t border-slate-200 scroll-mt-24">
-          <div className="mb-10 sm:mb-16 flex flex-col xl:flex-row justify-between xl:items-end gap-6 sm:gap-8 pb-6 sm:pb-10 border-b border-slate-200">
-            <div>
-              <span className="text-[9px] sm:text-[10px] font-tech uppercase tracking-[0.25em] text-brand-green font-bold bg-brand-green/10 px-3 py-1.5 rounded-full border border-brand-green/20">LIFESTYLE EXTENSIONS</span>
-              <h2 className="font-serif text-3xl sm:text-5xl md:text-6xl text-slate-900 font-bold mt-3 sm:mt-4">More than Ornaments</h2>
-            </div>
-            
-            {/* Interactive Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none flex-nowrap md:flex-wrap pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
-              {(['bags', 't-shirts', 'artifacts'] as const).map(tab => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveMoreTab(tab)}
-                  className={`relative px-4 sm:px-6 py-2.5 sm:py-3 text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.18em] sm:tracking-[0.2em] transition-all duration-350 rounded-full border whitespace-nowrap shrink-0 ${
-                    activeMoreTab === tab
-                      ? 'bg-brand-green border-transparent text-white font-bold shadow-sm'
-                      : 'border-slate-200 hover:border-brand-green/45 text-slate-500 hover:text-slate-800 bg-white shadow-xs'
-                  }`}
-                >
-                  {tab === 't-shirts' ? 'T-Shirts' : tab}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* More Section Product Grid */}
-          {products.filter(p => (p.category || '').toLowerCase() === activeMoreTab.toLowerCase()).length === 0 ? (
-            <div className="text-center py-28 border border-slate-200 bg-white rounded-3xl flex flex-col items-center justify-center shadow-xs">
-              <Sparkles className="text-brand-green/20 mb-4 animate-spin" style={{ animationDuration: '10s' }} size={32} />
-              <p className="text-slate-500 text-[10px] font-tech uppercase tracking-[0.25em]">No active items in this collection.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6 md:gap-12">
-              {products.filter(p => (p.category || '').toLowerCase() === activeMoreTab.toLowerCase()).map(product => {
-                const isOutOfStock = product.stock <= 0;
-                const finalPrice = effectivePrice(product.price, product.offer);
-                const isFav = favorites.includes(product.id);
-
-                return (
-                  <motion.div
-                    key={product.id}
-                    layout
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.4 }}
-                    className="group relative flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-100 hover:border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden"
-                  >
-                    {/* Image Box */}
-                    <div className="relative aspect-[3/4] overflow-hidden bg-slate-50 m-2 sm:m-3 rounded-xl sm:rounded-2xl border border-slate-100">
-                      <img
-                        key={product.image}
-                        src={product.image}
-                        alt={product.name}
-                        className="w-full h-full object-contain object-center group-hover:scale-[1.02] transition-transform duration-700"
-                        loading="lazy"
-                      />
-
-                      {/* Favorite Button */}
-                      <button
-                        onClick={(e) => toggleFavorite(product.id, e)}
-                        className={`absolute top-2.5 right-2.5 sm:top-5 sm:right-5 p-1.5 sm:p-2.5 rounded-full backdrop-blur-md border transition-all duration-300 z-20 ${
-                          isFav 
-                            ? 'bg-brand-green border-brand-green text-white shadow-sm' 
-                            : 'bg-white/80 border-slate-200 text-slate-700 hover:border-brand-green hover:text-brand-green'
-                        }`}
-                      >
-                        <Heart size={12} fill={isFav ? 'currentColor' : 'none'} strokeWidth={isFav ? 0 : 2} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                      </button>
-
-                      {/* Sold Out Overlay */}
-                      {isOutOfStock && (
-                        <div className="absolute inset-0 bg-white/80 backdrop-blur-xs flex items-center justify-center z-10 p-2 text-center">
-                          <span className="text-[8px] sm:text-[9px] tracking-[0.2em] sm:tracking-[0.3em] font-tech uppercase font-bold text-slate-800 border border-slate-200 px-3 sm:px-5 py-1.5 sm:py-2.5 bg-white/95 rounded-full shadow-xs">
-                            OUT OF STOCK
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Elegant Offer Badge */}
-                      {product.offer > 0 && !isOutOfStock && (
-                        <div className="absolute bottom-2.5 left-2.5 sm:bottom-5 sm:left-5 bg-white/90 backdrop-blur-md text-brand-green text-[8px] sm:text-[9px] font-tech font-bold uppercase tracking-[0.12em] sm:tracking-[0.15em] px-2.5 sm:px-3.5 py-1 sm:py-1.5 border border-slate-200 rounded-full shadow-xs">
-                          {product.offer}% OFF
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Meta/Text Info */}
-                    <div className="p-3.5 sm:p-7 flex flex-col flex-grow">
-                      <div className="flex justify-between items-center text-[8px] sm:text-[9px] font-tech text-slate-400 uppercase tracking-[0.15em] sm:tracking-[0.2em] font-semibold">
-                        <span className="whitespace-pre-wrap break-words min-w-0 normal-case tracking-normal text-xs text-slate-600">{product.tag}</span>
-                        {product.stock <= 4 && product.stock > 0 && (
-                          <span className="text-brand-green tracking-widest font-bold hidden sm:inline">ONLY {product.stock} LEFT</span>
-                        )}
-                      </div>
-
-                      <h3 className="font-serif text-sm sm:text-2xl text-slate-900 font-bold mt-1.5 sm:mt-3 group-hover:text-brand-green transition-colors duration-300 break-words">
-                        {product.name}
-                      </h3>
-
-                      <div className="mt-2.5 sm:mt-5 flex items-baseline gap-2 sm:gap-3">
-                        <span className="text-xs sm:text-base font-bold text-slate-900 tracking-wide">
-                          {formatPrice(finalPrice)}
-                        </span>
-                        {product.offer > 0 && (
-                          <span className="text-[10px] sm:text-xs text-slate-400 line-through tracking-wider">
-                            {formatPrice(product.price)}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Acquire Button */}
-                      <div className="mt-4 sm:mt-8 pt-3 sm:pt-6 border-t border-slate-100 mt-auto">
-                        <button
-                          onClick={(e) => addToCart(product, e)}
-                          disabled={isOutOfStock}
-                          className={`w-full py-2.5 sm:py-3.5 text-center text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.18em] sm:tracking-[0.25em] transition-all duration-300 rounded-full border ${
-                            isOutOfStock
-                              ? 'bg-transparent border-slate-100 text-slate-300 cursor-not-allowed'
-                              : 'bg-brand-green hover:bg-brand-green-dark border-transparent text-white shadow-xs hover:shadow-md'
-                          }`}
-                        >
-                          {isOutOfStock ? 'Sold Out' : 'Add to Cart'}
-                        </button>
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* HERITAGE SECTION */}
-        <section id="about" className="py-16 sm:py-32 border-t border-slate-200 my-8 sm:my-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-center">
-            
-            <div className="lg:col-span-5 space-y-6 sm:space-y-8">
-              <span className="text-[9px] sm:text-[10px] font-tech uppercase tracking-[0.25em] sm:tracking-[0.3em] text-brand-green font-bold bg-brand-green/10 px-3 py-1.5 rounded-full border border-brand-green/20">ABOUT GEMTIDE</span>
-              <h2 className="font-serif text-3xl sm:text-5xl text-slate-900 font-bold leading-tight">Modern Jewelry,<br />Crafted for Daily Wear.</h2>
-              
-              <div className="w-12 h-[2px] bg-brand-green" />
-
-              <p className="text-slate-500 text-xs sm:text-sm leading-relaxed font-light tracking-wide">
-                GemTide offers sleek, modern jewelry designed for daily streetwear and style expression. Our ready-to-wear pieces are designed to elevate your everyday outfit.
-              </p>
-              <p className="text-slate-500 text-xs sm:text-sm leading-relaxed font-light tracking-wide">
-                We focus on durable finishes and modern street style designs, using high-grade alloys that are built for daily wear and styling flexibility.
-              </p>
-
-              <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-6 sm:pt-10 border-t border-slate-200">
-                <div className="space-y-1">
-                  <Award className="text-brand-green mb-2 animate-pulse" size={18} strokeWidth={1.5} />
-                  <h4 className="text-[9px] sm:text-[10px] font-tech font-bold text-slate-800 uppercase tracking-wider">Modern Design</h4>
-                  <p className="text-[8px] sm:text-[9px] text-slate-400 font-light">Premium Alloys</p>
-                </div>
-                <div className="space-y-1">
-                  <Truck className="text-slate-600 mb-2" size={18} strokeWidth={1.5} />
-                  <h4 className="text-[9px] sm:text-[10px] font-tech font-bold text-slate-800 uppercase tracking-wider">Free Shipping</h4>
-                  <p className="text-[8px] sm:text-[9px] text-slate-400 font-light">Pan-India</p>
-                </div>
-                <div className="space-y-1">
-                  <ShieldCheck className="text-brand-green mb-2" size={18} strokeWidth={1.5} />
-                  <h4 className="text-[9px] sm:text-[10px] font-tech font-bold text-slate-800 uppercase tracking-wider">Durability</h4>
-                  <p className="text-[8px] sm:text-[9px] text-slate-400 font-light">Anti-Tarnish Finish</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 relative flex justify-center lg:justify-end">
-              {/* Decorative Frame */}
-              <div className="absolute top-[-10px] left-[-10px] sm:top-[-20px] sm:left-[-20px] w-[30px] h-[30px] sm:w-[50px] sm:h-[50px] border-t border-l border-slate-300 pointer-events-none" />
-              <div className="absolute bottom-[-10px] right-[-10px] sm:bottom-[-20px] sm:right-[-20px] w-[30px] h-[30px] sm:w-[50px] sm:h-[50px] border-b border-r border-slate-300 pointer-events-none" />
-
-              <div className="relative w-full lg:w-[90%] aspect-[4/3] sm:aspect-video lg:aspect-[4/3] overflow-hidden bg-slate-100 border border-slate-200 rounded-2xl sm:rounded-3xl group shadow-sm">
-                <img
-                  src="https://images.unsplash.com/photo-1573408301185-9146fe634ad0?auto=format&fit=crop&q=80&w=1200"
-                  alt="GemTide Atelier"
-                  className="w-full h-full object-cover grayscale brightness-[90%] group-hover:scale-103 group-hover:grayscale-0 transition-all duration-[1s]"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-slate-900/10 to-transparent flex items-end p-5 sm:p-8">
-                  <div>
-                    <span className="text-[8px] font-tech tracking-[0.2em] uppercase text-brand-green font-bold">OUR DESIGN</span>
-                    <p className="font-serif text-base sm:text-lg text-white font-bold mt-1">Sleek Ready-to-Wear Jewelry</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* NEWSLETTER ACCESS SECTION */}
-        <section id="contact" className="py-12 sm:py-20 border-t border-slate-200">
-          <div className="relative bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 md:p-20 text-center max-w-4xl mx-auto shadow-sm">
-            
-            {/* Small diamond dot */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-brand-green/10 flex items-center justify-center border border-slate-200">
-              <Diamond size={8} className="text-brand-green" />
-            </div>
-
-            <span className="text-[9px] font-tech uppercase tracking-[0.3em] text-brand-green font-bold">STAY UPDATED</span>
-            <h2 className="font-serif text-2xl sm:text-4xl md:text-5xl text-slate-900 font-bold mt-3 mb-3 sm:mb-5">Subscribe to our Newsletter</h2>
-            <p className="text-slate-500 text-xs sm:text-sm max-w-md mx-auto mb-6 sm:mb-10 font-light tracking-wide leading-relaxed">
-              Get the latest updates on new collections, exclusive drops, and sales.
-            </p>
-            <form className="flex flex-col sm:flex-row gap-3 sm:gap-4 max-w-lg mx-auto" onSubmit={(e) => { e.preventDefault(); alert('Subscribed successfully!'); }}>
-              <input
-                type="email"
-                required
-                placeholder="Enter email address"
-                className="flex-grow bg-slate-50 border border-slate-200 rounded-full px-5 py-3.5 sm:px-6 sm:py-4 text-base sm:text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-brand-green transition-colors"
-              />
-              <button
-                type="submit"
-                className="bg-brand-green hover:bg-brand-green-dark text-white font-bold text-[9px] uppercase tracking-[0.25em] px-8 py-3.5 sm:py-4 rounded-full transition-all duration-300 shadow-xs"
-              >
-                Subscribe
-              </button>
-            </form>
-          </div>
-        </section>
-
+        <section className="gt-about" id="about"><div><div className="gt-label">Our story · Pune, India</div><h2>Wear it <i>your way.</i></h2></div>
+        <p>GemTide brings together sculptural jewellery and streetwear. We like the contrast of a bold signet with a soft tee, or a polished chain against a worn collar. Start with the pieces you already love and build from there.</p></section>
       </main>
-
-      {/* FOOTER */}
-      <footer className="bg-slate-100 border-t border-slate-200 py-12 sm:py-16 relative z-10">
-        <div className="mx-auto max-w-[1400px] px-4 sm:px-6 md:px-12">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-12 pb-12 sm:pb-16">
-            <div className="space-y-4">
-              <span className="text-2xl font-serif text-slate-900 tracking-[0.15em] font-extrabold">GEMTIDE</span>
-              <p className="text-[10px] leading-relaxed text-slate-500 font-light max-w-xs">
-                Modern ready-to-wear streetwear jewelry with durable finishes and high aesthetic impact.
-              </p>
-            </div>
-            
-            <div className="space-y-3 sm:space-y-4">
-              <h5 className="text-[9px] font-tech font-bold uppercase tracking-[0.25em] text-slate-800">Collections</h5>
-              <div className="flex flex-col gap-2 text-[9px] uppercase tracking-wider text-slate-500 font-tech font-bold">
-                <a href="#collections" onClick={() => setActiveCategory('Rings')} className="hover:text-brand-green transition-colors">Aurelia Rings</a>
-                <a href="#collections" onClick={() => setActiveCategory('Chains')} className="hover:text-brand-green transition-colors">Crux Chains</a>
-                <a href="#collections" onClick={() => setActiveCategory('Watches')} className="hover:text-brand-green transition-colors">Obsidian Watches</a>
-              </div>
-            </div>
-
-            <div className="space-y-3 sm:space-y-4">
-              <h5 className="text-[9px] font-tech font-bold uppercase tracking-[0.25em] text-slate-800">Explore</h5>
-              <div className="flex flex-col gap-2 text-[9px] uppercase tracking-wider text-slate-500 font-tech font-bold">
-                <a href="#about" className="hover:text-brand-green transition-colors">About Us</a>
-                <a href="#contact" className="hover:text-brand-green transition-colors">Support</a>
-              </div>
-            </div>
-
-            <div className="space-y-3 sm:space-y-4">
-              <h5 className="text-[9px] font-tech font-bold uppercase tracking-[0.25em] text-slate-800">Contact Us</h5>
-              <p className="text-[10px] text-slate-500 font-light leading-relaxed">
-                Pune Workshop Office, IN<br />
-                gemtidecollection@gmail.com<br />
-                +91 70831 03399
-              </p>
-            </div>
-          </div>
-
-          <div className="pt-8 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
-            <span className="text-[8px] text-slate-400 uppercase tracking-[0.25em]">
-              © 2026 GEMTIDE JEWELRY LTD. ALL RIGHTS RESERVED.
-            </span>
-            <div className="flex gap-6 text-[8px] uppercase tracking-[0.25em] text-slate-400 font-bold">
-              <a href="#" className="hover:text-slate-800 transition-colors">Privacy</a>
-              <a href="#" className="hover:text-slate-800 transition-colors">Terms</a>
-            </div>
-          </div>
-        </div>
-      </footer>
-
+      <footer id="contact"><a className="gt-logo" href="#top">GEMTIDE</a><a href="mailto:gemtidecollection@gmail.com">gemtidecollection@gmail.com</a><a href="https://wa.me/917083103399" target="_blank" rel="noreferrer">WhatsApp support ↗</a><a href="#top">Back to top ↑</a></footer>
+      {selected&&<dialog ref={dialogRef} aria-labelledby="piece-title" className="gt-detail" onCancel={()=>setDetail(null)} onClick={e=>{if(e.target===e.currentTarget)setDetail(null)}}>
+        <div><div className="gt-frame"><Photo product={selected} eager/>{heart(selected)}</div>
+        <section><button aria-label="Close details" className="gt-close" onClick={()=>setDetail(null)}><X/></button>
+        <div className="gt-label">{selected.category}</div>
+        <h2 id="piece-title">{selected.name}</h2>{price(selected)}<p>{selected.tag}</p>
+        <p>{selected.stock<1?'Sold out':selected.stock<5?'Only '+selected.stock+' left':'In stock'}</p>
+        <button className="gt-cta" disabled={!selected.stock} onClick={()=>{setDetail(null);addToCart(selected)}}>Add to Cart <ShoppingBag size={18}/></button>
+        <a href={'https://wa.me/917083103399?text='+encodeURIComponent('Hi GemTide, I have a question about '+selected.name)} target="_blank" rel="noreferrer">Ask about this piece ↗</a></section></div>
+      </dialog>}
       {/* SHOPPING CART DRAWER */}
       <AnimatePresence>
         {isCartOpen && (
@@ -983,7 +417,7 @@ Thank you for shopping with GemTide!`;
                   <span className="text-[10px] font-tech font-bold uppercase tracking-[0.25em] text-slate-800">Your Cart ({cartItemsCount})</span>
                 </div>
                 <button 
-                  onClick={() => setIsCartOpen(false)}
+                  aria-label="Close cart" onClick={() => setIsCartOpen(false)}
                   className="text-slate-400 hover:text-slate-800 transition-colors p-2"
                 >
                   <X size={18} />
@@ -1000,7 +434,7 @@ Thank you for shopping with GemTide!`;
                     <div>
                       <p className="text-[9px] font-tech uppercase tracking-[0.2em] text-slate-400">Your cart is empty.</p>
                       <button 
-                        onClick={() => setIsCartOpen(false)}
+                        onClick={() => {setIsCartOpen(false);browse()}}
                         className="mt-4 text-[9px] font-tech font-bold text-brand-green uppercase tracking-[0.2em] underline hover:text-brand-green-dark"
                       >
                         Start Shopping
@@ -1022,27 +456,28 @@ Thank you for shopping with GemTide!`;
                             <div className="flex justify-between items-start">
                               <h4 className="text-[11px] font-bold text-slate-800 uppercase tracking-wider group-hover:text-brand-green transition-colors">{item.product.name}</h4>
                               <button 
-                                onClick={() => removeFromCart(item.product.id)}
+                                aria-label={"Remove "+item.product.name} onClick={() => removeFromCart(item.product.id)}
                                 className="text-slate-400 hover:text-red-500 p-1"
                               >
                                 <Trash2 size={12} />
                               </button>
                             </div>
                             <span className="text-[9px] text-slate-400 block mt-1">{item.product.tag}</span>
+                            {item.product.stock < item.quantity && <p role="alert" className="text-red-700 text-sm mt-2">{item.product.stock ? 'Only '+item.product.stock+' available. Reduce the quantity.' : 'Unavailable. Remove this piece to continue.'}</p>}
                           </div>
 
                           <div className="flex justify-between items-center mt-3">
                             {/* Quantity Selector */}
                             <div className="flex items-center border border-slate-200 rounded-full px-1 bg-slate-50">
                               <button 
-                                onClick={() => updateQuantity(item.product.id, -1)}
+                                aria-label="Decrease quantity" onClick={() => updateQuantity(item.product.id, -1)}
                                 className="p-1.5 text-slate-400 hover:text-slate-800"
                               >
                                 <Minus size={10} />
                               </button>
                               <span className="px-2 text-[10px] font-bold text-slate-800">{item.quantity}</span>
                               <button 
-                                onClick={() => updateQuantity(item.product.id, 1)}
+                                aria-label="Increase quantity" disabled={item.quantity >= item.product.stock} onClick={() => updateQuantity(item.product.id, 1)}
                                 className="p-1.5 text-slate-400 hover:text-slate-800"
                               >
                                 <Plus size={10} />
@@ -1091,12 +526,12 @@ Thank you for shopping with GemTide!`;
                   ) : (
                     <div className="bg-brand-green/5 border border-brand-green/10 rounded-2xl p-3 text-[9px] text-brand-green uppercase tracking-wider flex items-center gap-2.5">
                       <Truck size={12} />
-                      <span>You have earned <strong>Free Express Delivery</strong></span>
+                      <span>You have earned <strong>Free Delivery</strong></span>
                     </div>
                   )}
 
                   <button
-                    onClick={() => setIsCheckoutOpen(true)}
+                    disabled={inventoryIssue} onClick={() => {setOrderError('');setIsCheckoutOpen(true)}}
                     className="w-full bg-brand-green hover:bg-brand-green-dark text-white rounded-full py-3.5 sm:py-4 text-center text-[10px] font-bold uppercase tracking-[0.25em] transition-all shadow-md"
                   >
                     Proceed to Checkout
@@ -1127,7 +562,7 @@ Thank you for shopping with GemTide!`;
               className="relative w-full max-w-[480px] max-h-[90vh] overflow-y-auto bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 shadow-xl z-[55] text-left"
             >
               <button 
-                onClick={() => setIsCheckoutOpen(false)}
+                aria-label="Close checkout" onClick={() => setIsCheckoutOpen(false)}
                 className="absolute top-4 right-4 text-slate-400 hover:text-slate-800 p-1"
               >
                 <X size={18} />
