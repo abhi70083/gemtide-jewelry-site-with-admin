@@ -1,9 +1,11 @@
-.gt{--pine:#121212;--paper:#faf9f5;--edge:#161616;--pad:4.6vw;--lime:#ceff37;--lilac:#c8b6ff;--display:Anton,Impact,sans-serif;background:var(--paper);color:var(--pine);font-family:Arial,sans-serif;font-size:14px;min-height:100vh}
+.gt{--pine:#123e34;--paper:#fcfbf8;--edge:#dadbd4;--pad:5.6vw;background:var(--paper);color:#192f28;font-family:Arial,sans-serif;font-size:14px;min-height:100vh}
 .gt :focus-visible{outline:3px solid #b17d41;outline-offset:3px}
 .gt button:disabled{opacity:.54;cursor:not-allowed}
 .gt-strip,.gt-nav,.gt-nav nav,.gt-nav button,.gt-controls,.gt-controls button,.gt-caption,.gt-cta,.gt-label,.gt-tools,.gt-search,.gt-sort,.gt-tabs,.gt-tabs button,.gt-buy,.gt-buy button,.gt-heart,.gt-close,.gt-about,.gt footer,.gt-missing{display:flex;align-items:center}
-.gt-strip{background:var(--lime);color:#101010;text-transform:uppercase;font-weight:700;justify-content:center;gap:10px;min-height:32px;font-size:12px;letter-spacing:.04em}
-.gt-nav{height:78px;position:sticky;top:0;z-index:30;justify-content:space-between;padding:0 var(--pad);background:var(--paper);border-block:2px solid #101010}
+.gt-strip{background:var(--pine);color:white;justify-content:center;gap:10px;min-height:32px;font-size:12px;letter-spacing:.04em}
+.gt-nav{height:78px;position:sticky;top:0;z-index:30;justify-content:space-between;padding:0 var(--pad);background:var(--paper);border-bottom:1px solid #193f3212}
+.gt-logo{font:normal 29px/1 Georgia,serif;letter-spacing:.16em}
+.gt-nav .gt-logo{position:absolute;left:50%;transform:translateX(-49%)}
 .gt-nav nav{gap:2.2vw}
 .gt-nav nav:last-of-type{gap:16px}
 .gt-nav button{position:relative;justify-content:center;min-width:34px;min-height:42px}
@@ -11,49 +13,65 @@
 .gt-nav small{position:absolute;right:-3px;top:2px;background:var(--pine);color:white;font-size:10px;border-radius:20px;min-width:17px;padding:1px 4px}
 .gt-nav .gt-mobile,.gt-links{display:none}
 .gt-nav button:hover,.gt-nav a:hover,.gt footer a:hover,.gt-name:hover{text-decoration:underline;text-underline-offset:5px}
+.gt-hero{position:relative;isolation:isolate;overflow:hidden;background:#eae3d9;min-height:clamp(450px,39vw,710px);display:flex;align-items:center}
+.gt-scene{position:absolute;inset:0 0 0 37%;z-index:-2;background:#cfc4b4;animation:gt-fade .48s ease-out}
+.gt-scene:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#eae3d9,transparent 29%)}
 .gt-scene img,.gt-photo img,.gt-detail img{width:100%;height:100%;object-fit:cover}
 .gt-scene img{object-position:50% 48%}
+.gt-intro{padding:48px 0 86px 8vw;width:52%}
 .gt-label,.gt-cta,.gt-badge{font:600 11px/1.3 Arial,sans-serif;text-transform:uppercase;letter-spacing:.16em}
 .gt-label{gap:12px}
-.gt h1,.gt h2,.gt-empty h3,.gt-name{font-family:var(--display);font-weight:400;text-transform:uppercase}
+.gt-label span{width:38px;height:1px;background:currentColor}
+.gt h1,.gt h2,.gt-empty h3,.gt-name{font-family:Georgia,'Times New Roman',serif;font-weight:400}
+.gt h1{font-size:clamp(70px,7.2vw,140px);letter-spacing:-.065em;line-height:.91;margin:27px 0 22px}
+.gt h1 i{display:block;color:var(--pine)}
+.gt-intro p{font-size:clamp(15px,1.18vw,21px);max-width:23em;line-height:1.55;color:#38473f}
+.gt-cta{display:inline-flex;justify-content:center;gap:24px;background:var(--pine);color:white;min-height:50px;padding:0 25px;margin-top:26px;border-radius:3px;letter-spacing:.11em;transition:background .2s}
+.gt-cta:hover,.gt-buy button:hover{background:#235f50;color:white}
 .gt-controls,.gt-caption{position:absolute;bottom:27px}
-.gt-controls button,.gt-heart,.gt-close{justify-content:center;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--pine)}
+.gt-controls{left:8vw;gap:15px;letter-spacing:.12em;font-size:11px}
+.gt-controls button,.gt-heart,.gt-close{justify-content:center;width:38px;height:38px;border-radius:50%;border:1px solid #193f3240}
 .gt-controls svg,.gt-caption svg{width:18px}
+.gt-controls button:hover,.gt-heart:hover{background:white}
+.gt-caption{right:var(--pad);gap:28px;text-align:left;padding:14px 18px;background:#fcfbf8ed;backdrop-filter:blur(12px);border-radius:3px;font-size:14px;max-width:40%;overflow-wrap:anywhere}
 .gt-caption small{display:block;font-size:13px;margin-top:2px}
 .gt-caption:hover svg{transform:translate(2px,-2px)}
 .gt-catalog,.gt-about{padding:clamp(38px,4vw,80px) var(--pad);scroll-margin-top:74px}
-.gt h2,.gt-empty h3{font-size:clamp(36px,3.6vw,74px);line-height:1.08;letter-spacing:-.015em}
+.gt h2,.gt-empty h3{font-size:clamp(36px,3.6vw,74px);line-height:1.08;letter-spacing:-.045em}
 .gt-tools{gap:12px}
 .gt-tools h2{margin-right:auto}
-.gt-search,.gt-sort{height:42px;gap:10px;border:1px solid var(--edge);padding:0 13px;border-radius:30px;font-size:13px}
+.gt-search,.gt-sort{height:42px;gap:10px;border:1px solid var(--edge);padding:0 13px;border-radius:4px;font-size:13px}
 .gt-search input,.gt-sort select{background:transparent;border:0;min-width:0;color:inherit}
 .gt-search input{width:13vw}
 .gt-search input::placeholder{color:#616b64}
 .gt-search:focus-within,.gt-sort:focus-within{border-color:var(--pine)}
 .gt-sort select{height:100%;cursor:pointer}
+.gt-tabs{gap:clamp(18px,2.35vw,50px);margin:22px 0 26px;border-bottom:1px solid var(--edge);overflow:auto;scrollbar-width:none}
 .gt-tabs button,.gt-tabs span{white-space:nowrap;color:#626c66;font-size:14px}
+.gt-tabs button{height:45px;border-bottom:2px solid transparent;gap:5px}
+.gt-tabs button[aria-pressed=true],.gt-tabs button:hover{border-color:var(--pine);color:var(--pine)}
 .gt-tabs span{margin-left:auto;font-size:12px}
 .gt-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:42px 1.6vw}
 .gt-grid article{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
-.gt-frame{position:relative;overflow:hidden;background:#efece6;border:1px solid var(--pine);border-radius:12px}
+.gt-frame{position:relative;overflow:hidden;background:#efece6;border-radius:4px}
 .gt-grid .gt-frame{aspect-ratio:4/5}
 .gt-photo{width:100%;height:100%;display:block;cursor:zoom-in}
 .gt-photo img{transition:transform .5s}
 .gt-photo:hover img{transform:scale(1.045)}
-.gt-heart,.gt-close{position:absolute;right:12px;top:12px;background:#fffefbee;border:1px solid #171717}
-.gt-heart[aria-pressed=true]{background:var(--lime);color:black}
-.gt-badge{position:absolute;top:14px;left:12px;padding:8px 10px;background:var(--lime);border:1px solid black;color:black;font-size:10px;pointer-events:none}
+.gt-heart,.gt-close{position:absolute;right:12px;top:12px;background:#fffefbee;border:none}
+.gt-heart[aria-pressed=true]{background:var(--pine);color:white}
+.gt-badge{position:absolute;top:14px;left:12px;padding:8px 10px;background:var(--pine);color:white;font-size:10px;pointer-events:none}
 .gt-name{font-size:clamp(20px,1.6vw,32px);text-align:left;letter-spacing:-.025em;margin-top:16px;line-height:1.18}
 .gt-grid article>p,.gt-detail p{white-space:pre-wrap;color:#5b635d;margin:7px 0 15px;line-height:1.5}
 .gt-buy{justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:auto}
 .gt-price{font-variant-numeric:tabular-nums;font-weight:500}
 .gt-price del{font-size:.85em;color:#717670;margin-left:7px}
-.gt-buy button{border:1px solid var(--pine);border-radius:24px;padding:9px 12px;gap:6px;font-size:13px;justify-content:center}
+.gt-buy button{border:1px solid #bec8c1;border-radius:3px;padding:9px 12px;gap:6px;font-size:13px;justify-content:center}
 .gt-empty{text-align:center;padding:60px 0}
 .gt-empty p{margin-top:13px}
 .gt-missing{height:100%;width:100%;justify-content:center;gap:10px;flex-direction:column;color:#596058;font-size:13px}
 .gt-about,.gt footer{justify-content:space-between;gap:36px}
-.gt-about{background:var(--lilac);padding-block:75px}
+.gt-about{background:#e7ece6;padding-block:75px}
 .gt-about h2{margin-top:20px}
 .gt-about p{max-width:45%;font-size:16px;line-height:1.75}
 .gt footer{background:var(--pine);color:#fff;padding:48px var(--pad);flex-wrap:wrap}
@@ -67,28 +85,43 @@
 .gt-detail p{margin-top:22px}
 .gt-detail a{display:block;text-decoration:underline;text-underline-offset:4px;margin-top:22px}
 .gt-detail .gt-cta{width:100%}
+.gt .fixed.z-50,.gt .fixed.z-\[55\]{font-size:15px}
 .gt .fixed :is(button,span,label,input,textarea,p)[class*="text-["]{font-size:12px;letter-spacing:.04em}
 @keyframes gt-fade{from{opacity:.55}to{opacity:1}}
 @media(max-width:980px){
 .gt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-.gt-nav nav:last-of-type{gap:7px}
+.gt-intro p{width:80%}.gt-nav nav:last-of-type{gap:7px}.gt-logo{font-size:24px}
 .gt-nav nav:first-child{gap:14px;font-size:13px}
 }
 @media(max-width:760px){
-.gt{--pad:5vw}.gt-strip{font-size:10px;height:29px;min-height:0}.gt-nav{height:62px}
+.gt{--pad:5vw}.gt-strip{font-size:11px;height:29px;min-height:0}.gt-nav{height:62px}
 .gt-nav .gt-mobile{display:flex}.gt-nav .gt-desktop{display:none}
+.gt-nav .gt-logo{font-size:20px;letter-spacing:.09em;left:calc(5vw + 43px);transform:none}
 .gt-nav nav:last-of-type{gap:2px}.gt-nav svg{width:20px}
 .gt-links{display:grid;gap:18px;position:absolute;inset:100% 0 auto;background:var(--paper);padding:20px var(--pad) 28px;box-shadow:0 10px 15px #0001}
 .gt-links button{justify-content:start;min-height:auto}
+.gt-hero{min-height:0;display:block;padding-bottom:clamp(260px,72vw,410px)}
+.gt-intro{width:auto;padding:32px var(--pad) 0}
+.gt-intro p{font-size:14px;width:auto;max-width:310px}
+.gt h1{font-size:clamp(42px,11.8vw,72px);line-height:1.02;margin:14px 0}
+.gt h1 i{display:inline}
 .gt-label{font-size:10px}
+.gt-scene{inset:auto 0 0;height:clamp(296px,80vw,450px)}
+.gt-scene:after{background:linear-gradient(#eae3d9,transparent 30%)}
+.gt-cta{font-size:10px;min-height:44px;margin-top:18px;padding:0 16px;gap:16px}
+.gt-caption,.gt-controls{bottom:14px}
+.gt-controls{left:var(--pad);gap:7px}.gt-controls span{display:none}
+.gt-controls button{background:#fffefaed;border:none}
+.gt-caption{max-width:60%;font-size:12px;gap:10px;padding:9px 12px}
 .gt-caption small{font-size:12px}
 .gt-tools{flex-wrap:wrap;gap:10px}
 .gt-tools h2{width:100%;margin-bottom:10px}
 .gt-search{flex:1;min-width:0}.gt-search input{width:100%}
+.gt-tabs{margin:10px 0 18px;gap:21px}
 .gt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 12px}
 .gt-heart{top:7px;right:7px;height:33px;width:33px}
 .gt-badge{top:9px;left:6px;font-size:9px;padding:6px}
-.gt-name{margin-top:12px;font-size:17px}.gt-grid article>p{font-size:12px;margin-bottom:10px}
+.gt-name{margin-top:12px;font-size:19px}.gt-grid article>p{font-size:12px;margin-bottom:10px}
 .gt-buy button{width:100%;min-height:40px;margin-top:5px}
 .gt-about,.gt footer{align-items:start;flex-direction:column;gap:22px;padding-block:42px}
 .gt-about p{max-width:100%;font-size:15px}
@@ -96,72 +129,3 @@
 .gt-detail .gt-heart{right:auto;left:12px;top:12px}.gt-detail h2{font-size:32px;margin:14px 0}
 }
 @media(prefers-reduced-motion:reduce){.gt *{animation:none!important;transition:none!important}}
-.gt-logo{font:400 35px/1 var(--display);letter-spacing:-.025em;transform:skew(-9deg)}
-.gt-nav .gt-logo{position:absolute;left:50%;transform:translateX(-50%) skew(-9deg)}
-.gt-nav nav,.gt-links{font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.045em}
-.gt-nav svg{stroke-width:2}
-.gt-hero{display:flex;align-items:center;position:relative;isolation:isolate;background:var(--lilac);min-height:40vw}
-.gt-scene{position:absolute;inset:0 0 0 50%;z-index:-1;animation:gt-fade .4s ease-out;border-left:2px solid var(--pine);background:#eae5df}
-.gt-intro{padding:3.6vw var(--pad);width:50%}
-.gt-intro .gt-label{font:700 clamp(11px,1vw,18px)/1.1 'Courier New',monospace;letter-spacing:.08em}
-.gt h1{font:400 9.1vw/.99 var(--display);text-transform:uppercase;letter-spacing:-.032em;margin:1.8vw 0 1.5vw}
-.gt h1 svg{display:inline-block;width:.84em;vertical-align:top;transform:rotate(9deg)}
-.gt-intro p{font-size:clamp(15px,1.23vw,24px);max-width:30em;line-height:1.35}
-.gt-cta,.gt .fixed button.bg-brand-green{border:2px solid var(--pine);background:var(--lime);box-shadow:4px 4px 0 black;color:#111;border-radius:60px;font-weight:800}
-.gt-cta{display:inline-flex;justify-content:center;gap:26px;font-size:clamp(13px,1vw,20px);letter-spacing:.045em;min-height:52px;padding:0 26px;margin:2vw 0 5px;transition:transform .18s,box-shadow .18s}
-.gt-cta:hover,.gt .fixed button.bg-brand-green:hover{box-shadow:1px 1px black;transform:translate(3px,3px);background:var(--lime)}
-.gt-sticker{position:absolute;width:clamp(96px,10vw,210px);left:50%;top:23%;transform:translate(-50%,-50%) rotate(14deg);filter:drop-shadow(3px 4px 0 black);transition:transform .35s}
-.gt-sticker:hover{transform:translate(-50%,-50%) rotate(-14deg)}
-.gt-sticker polygon{fill:var(--lime);stroke:black;stroke-width:1.8}
-.gt-caption,.gt-controls{position:absolute;bottom:2vw;background:var(--paper);border:1.5px solid black;border-radius:12px}
-.gt-controls{right:2vw;gap:6px;font:700 12px monospace;border-radius:28px;padding:3px}
-.gt-controls button{border:none}
-.gt-controls button:hover,.gt-buy button:hover,.gt-heart:hover,.gt-close:hover{background:var(--lime)}
-.gt-caption{left:52%;padding:10px 16px;text-align:left;gap:18px;max-width:32%;font-weight:700;overflow-wrap:anywhere}
-.gt-caption span:first-child{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.gt-caption svg{flex:none}
-.gt-caption:hover{background:var(--lime)}
-.gt-tape{background:var(--pine);color:white;display:flex;overflow:hidden;padding:13px 0}
-.gt-tape div,.gt-tape span{display:flex;align-items:center;flex-shrink:0;white-space:nowrap}
-.gt-tape div{min-width:100%;justify-content:space-around;animation:roll 38s linear infinite}
-
-.gt-tape span{font:400 clamp(19px,1.6vw,38px)/1.2 var(--display);text-transform:uppercase;letter-spacing:.04em}
-.gt-tape b{color:var(--lime);font:normal 1.3em/1 Arial;margin:0 3vw}
-@keyframes roll{to{transform:translateX(-100%)}}
-.gt-tabs{gap:8px;margin:23px 0 25px;overflow:auto;scrollbar-width:none;padding:2px}
-.gt-tabs button{height:37px;gap:5px;padding:0 19px;border:1px solid var(--pine);border-radius:32px;color:var(--pine);font-size:13px;font-weight:600}
-.gt-tabs button:hover{background:var(--lilac)}
-.gt-tabs button[aria-pressed=true]{background:var(--pine);color:var(--lime)}
-.gt-name{font:700 clamp(17px,1.4vw,30px)/1.15 Arial,sans-serif;text-transform:none}
-.gt-price{font-weight:700}
-.gt .fixed .text-brand-green{color:#392e59}
-.gt .fixed .border-brand-green{border-color:#392e59}
-.gt .fixed .bg-brand-green\/5{background:#efeaff}
-.gt .fixed .bg-brand-green\/10{background:var(--lilac)}
-.gt .fixed :is(input,textarea):focus{border-color:#6743a7}
-.gt :focus-visible{outline:3px solid #7441ed;outline-offset:2px}
-@media(max-width:1050px){
-.gt-controls span{display:none}.gt-controls{gap:0}.gt-caption{max-width:31%;font-size:12px}
-.gt-controls button{width:34px;height:34px}
-}
-@media(max-width:760px){
-.gt-nav .gt-logo{font-size:26px;left:calc(5vw + 43px);transform:skew(-9deg)}
-.gt-hero{display:block;padding-bottom:clamp(257px,72vw,380px)}
-.gt-scene{inset:auto 0 0;height:clamp(257px,72vw,380px);border-left:none;border-top:2px solid black}
-.gt-intro{width:auto;padding:26px var(--pad) 23px}
-.gt h1{font-size:clamp(58px,16.5vw,90px);margin:15px 0 13px}
-.gt-intro p{font-size:14px;max-width:305px}
-.gt-cta{font-size:12px;min-height:45px;margin-top:18px;padding:0 19px;gap:16px}
-.gt-sticker{top:auto;bottom:clamp(257px,72vw,380px);left:auto;right:4vw;transform:translateY(50%) rotate(13deg);width:clamp(82px,23vw,110px)}
-.gt-sticker:hover{transform:translateY(50%) rotate(-14deg)}
-.gt-caption,.gt-controls{bottom:14px}
-.gt-controls{right:4vw}.gt-caption{left:4vw;padding:8px 12px;gap:12px;max-width:62%}
-.gt-tape{padding:10px 0}.gt-tape b{margin:0 23px}
-.gt-tabs{margin:14px 0 18px}.gt-tabs button{padding:0 14px}
-.gt-name{font-size:16px}.gt-about h2{font-size:32px}.gt-detail .gt-cta{margin-top:10px}
-}
-.gt-tape{position:relative}
-.gt-tape button{position:absolute;z-index:1;right:0;top:0;height:100%;width:44px;background:var(--pine);display:grid;place-items:center;color:var(--lime)}
-.gt-tape button:focus-visible{outline-offset:-4px}
-.gt-tape[data-paused=true] div{animation-play-state:paused}
-@media(prefers-reduced-motion:reduce){.gt-tape button{display:none}}

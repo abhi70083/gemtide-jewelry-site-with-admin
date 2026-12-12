@@ -1,10 +1,9 @@
 import { request } from '../utils/request';
 import React, { useEffect, useState } from 'react';
-import './anton.css';
 import './storefront.css';
 import { motion, AnimatePresence } from 'framer-motion';
 import { initialProducts } from '../data/products';
-import { ArrowLeft, ArrowRight, ArrowDownRight, Pause, Play, ArrowUpRight, ArrowUpDown, Search, ShoppingBag, Menu, X, ShoppingCart, Plus, Minus, Trash2, Check, Truck, Sparkles, Heart, ImageOff } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, ArrowUpDown, Search, ShoppingBag, Menu, X, ShoppingCart, Plus, Minus, Trash2, Check, Truck, Sparkles, Heart, ImageOff } from 'lucide-react';
 import { effectivePrice, formatPrice } from '../utils/pricing';
 import type { Product } from '../types';
 
@@ -141,7 +140,6 @@ const LandingPage: React.FC = () => {
   const [query,setQuery]=useState('');
   const [sort,setSort]=useState('');
   const [saved,setSaved]=useState(false);
-  const [paused,setPaused]=useState(false);
   const [slide,setSlide]=useState(0);
   const [detail,setDetail]=useState<number|null>(null);
   const searchRef=React.useRef<HTMLInputElement>(null);
@@ -322,7 +320,7 @@ Thank you for shopping with GemTide!`;
       <header className="gt-nav">
         <nav aria-label="Shop">
           <button className="gt-mobile" aria-label="Toggle menu" aria-expanded={isMenuOpen} onClick={()=>setIsMenuOpen(!isMenuOpen)}>{isMenuOpen?<X/>:<Menu/>}</button>
-          <button className="gt-desktop uppercase" onClick={()=>browse()}>Shop all</button>
+          <button className="gt-desktop" onClick={()=>browse()}>Shop all</button>
           <a className="gt-desktop" href="#about">Our story</a>
           <a className="gt-desktop" href="#contact">Contact</a>
         </nav>
@@ -338,19 +336,11 @@ Thank you for shopping with GemTide!`;
         {feature && <section className="gt-hero" aria-label="Featured pieces">
           <div className="gt-scene" key={feature.id}><Photo product={feature} eager/></div>
           <div className="gt-intro">
-            <div className="gt-label">✳ &nbsp; GEMTIDE &nbsp; / &nbsp; THE STREET EDIT</div>
-            <h1>Stack it <svg aria-hidden="true" viewBox="0 0 100 86"><path d="M37 6 Q40 45 75 48 Q40 51 37 86 Q33 51 0 48 Q34 45 37 6 M80 0 Q81 20 100 21 Q81 23 80 43 Q78 23 60 21 Q78 20 80 0"/></svg><br/>your way.</h1>
-            <p>Rings, chains and streetwear. Mix what you like.</p>
-            <button className="gt-cta" onClick={()=>browse()}>Shop the drop <ArrowDownRight size={21}/></button>
+            <div className="gt-label"><span/> The GemTide edit</div>
+            <h1>Everyday <i>icons.</i></h1>
+            <p>Stack a ring, layer a chain, or let one piece do all the talking.</p>
+            <button className="gt-cta" onClick={()=>browse()}>Shop the collection <ArrowRight size={18}/></button>
           </div>
-          <svg className="gt-sticker" viewBox="0 0 120 120" aria-hidden="true">
-            <polygon points={Array.from({length:32},(_,i)=>{
-              const a=i*Math.PI/16, r=i%2?48:58;
-              return [60+r*Math.cos(a),60+r*Math.sin(a)].join(',');
-            }).join(' ')}/>
-            <g fill="currentColor"><ellipse cx="48" cy="48" rx="4.5" ry="11"/><ellipse cx="72" cy="48" rx="4.5" ry="11"/></g>
-            <path d="M34 65 Q59 106 86 65 M30 68 L38 62 M82 62 L90 68" fill="none" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round"/>
-          </svg>
           {features.length>1&&<div className="gt-controls">
             <button aria-label="Previous feature" onClick={()=>setSlide((slide+features.length-1)%features.length)}><ArrowLeft/></button>
             <span>{String(slide%features.length+1).padStart(2,'0')} / {String(features.length).padStart(2,'0')}</span>
@@ -358,13 +348,9 @@ Thank you for shopping with GemTide!`;
           </div>}
           <button className="gt-caption" onClick={()=>setDetail(feature.id)}><span>{feature.name}<small>{price(feature)}</small></span><ArrowUpRight/></button>
         </section>}
-        <div className="gt-tape" data-paused={paused}>
-          <button aria-label={paused?'Play category strip':'Pause category strip'} onClick={()=>setPaused(!paused)}>{paused?<Play size={15}/>:<Pause size={15}/>}</button>
-          {[0,1].map(i=><div aria-hidden="true" key={i}>{categories.slice(1).map(c=><span key={c}>{c}<b>✳</b></span>)}</div>)}
-        </div>
         <section id="collections" className="gt-catalog">
           <div className="gt-tools">
-            <h2>{saved?'Your saves':'Shop the lineup'}</h2>
+            <h2>{saved?'Saved pieces':'The collection'}</h2>
             <div className="gt-search"><Search size={17}/><input ref={searchRef} type="search" aria-label="Search products" placeholder="Search pieces" value={query} onChange={e=>setQuery(e.target.value)}/></div>
             <label className="gt-sort"><ArrowUpDown size={16}/><select aria-label="Sort products" value={sort} onChange={e=>setSort(e.target.value)}>
               <option value="">Featured</option><option value="asc">Price ↑</option><option value="desc">Price ↓</option><option value="sale">Discount</option>
@@ -392,7 +378,7 @@ Thank you for shopping with GemTide!`;
             </article>)}
           </div>
         </section>
-        <section className="gt-about" id="about"><div><div className="gt-label">Our story · Pune, India</div><h2>From Pune <i>with love.</i></h2></div>
+        <section className="gt-about" id="about"><div><div className="gt-label">Our story · Pune, India</div><h2>Wear it <i>your way.</i></h2></div>
         <p>GemTide brings together sculptural jewellery and streetwear. We like the contrast of a bold signet with a soft tee, or a polished chain against a worn collar. Start with the pieces you already love and build from there.</p></section>
       </main>
       <footer id="contact"><a className="gt-logo" href="#top">GEMTIDE</a><a href="mailto:gemtidecollection@gmail.com">gemtidecollection@gmail.com</a><a href="https://wa.me/917083103399" target="_blank" rel="noreferrer">WhatsApp support ↗</a><a href="#top">Back to top ↑</a></footer>
