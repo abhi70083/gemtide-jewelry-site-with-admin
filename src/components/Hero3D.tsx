@@ -54,4 +54,22 @@ const Hero3D: React.FC = () => {
     );
 };
 
-export default Hero3D;
+function available() {
+    try {
+        const gl = document.createElement('canvas').getContext('webgl2');
+        gl?.getExtension('WEBGL_lose_context')?.loseContext();
+        return !!gl;
+    } catch { return false; }
+}
+
+// Keep the catalog mounted even if the 3D renderer or environment asset fails.
+export default class SafeHero extends React.Component<{ image?: string }> {
+    state = { failed: !available() };
+    static getDerivedStateFromError() { return { failed: true }; }
+    render() {
+        if (!this.state.failed) return <Hero3D />;
+        return this.props.image
+            ? <img src={this.props.image} alt="" className="absolute w-3/5 aspect-square rounded-full object-cover shadow-xl" />
+            : <span className="text-6xl font-serif text-brand-green">GT</span>;
+    }
+}

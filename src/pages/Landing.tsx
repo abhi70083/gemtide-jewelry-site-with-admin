@@ -1,3 +1,4 @@
+import { request } from '../utils/request';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -23,7 +24,16 @@ import Hero3D from '../components/Hero3D';
 import WhatsAppChat from '../components/WhatsAppChat';
 import type { Product } from '../types';
 
-const STORAGE_KEY = 'gemtide-admin-products';
+function storedList<T>(key: string): T[] {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch { return []; }
+}
+function localStorageSafe(key: string, value: unknown) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage disabled */ }
+}
+const STORAGE_KEY = 'gemtide-public-catalog-v2';
 
 const loadProducts = (): Product[] => {
   if (typeof window === 'undefined') return initialProducts;
@@ -48,7 +58,7 @@ const LandingPage: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
   const [activeCategory, setActiveCategory] = useState('All');
   const [products, setProducts] = useState<Product[]>(() => loadProducts());
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cart, setCart] = useState<CartItem[]>(() => storedList<CartItem>('gemtide-cart').filter(i => i?.product && i.quantity > 0));
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [activeMoreTab, setActiveMoreTab] = useState<'bags' | 't-shirts' | 'artifacts'>('bags');
@@ -70,91 +80,73 @@ const LandingPage: React.FC = () => {
     paymentMethod: 'phonepe' as 'phonepe' | 'gpay' | 'paytm' | 'other'
   });
   const [orderSuccess, setOrderSuccess] = useState(false);
-  const [favorites, setFavorites] = useState<number[]>([]);
+  const [favorites, setFavorites] = useState<number[]>(() => storedList<number>('gemtide-favorites'));
 
-  const categories = ['All', 'Rings', 'Chains', 'Watches', 'Apparel'];
+  const categories = ['All', 'Rings', 'Chains', 'Watches', 'Apparel', 'Bags', 'T-Shirts', 'Artifacts'];
 
-  const refreshProducts = React.useCallback(() => {
-    fetch('/api/products')
-      .then(res => {
-        if (!res.ok) throw new Error('Failed to fetch products');
-        return res.json();
-      })
-      .then(data => {
-        if (Array.isArray(data) && data.length > 0) {
-          setProducts(data.filter((p: Product) => p.active !== false));
-          if (typeof window !== 'undefined') {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-          }
-        } else {
-          const stored = typeof window !== 'undefined' ? window.localStorage.getItem(STORAGE_KEY) : null;
-          if (stored) {
-            try {
-              const parsedStored = JSON.parse(stored);
-              if (Array.isArray(parsedStored) && parsedStored.length > 0) {
-                setProducts(parsedStored.filter((p: Product) => p.active !== false));
-                return;
-              }
-            } catch {}
-          }
-          setProducts(loadProducts());
+  const [catalogError, setCatalogError] = useState(false);
+  const [placing, setPlacing] = useState(false);
+  const [orderError, setOrderError] = useState('');
+  const attempt = React.useRef({ fingerprint: '', id: '' });
+  const revision = React.useRef('');
+  const loading = React.useRef(false);
+  const queued = React.useRef(false);
+  const refreshProducts = React.useCallback(async () => {
+    if (loading.current) {
+      queued.current = true;
+      return;
+    }
+    loading.current = true;
+    try {
+      do {
+        queued.current = false;
+        const url = '/api/products?sync=1&since=' + encodeURIComponent(revision.current);
+        const data = await request<{ revision: string; products?: Product[] }>(url);
+        if (!data.revision) throw new Error('Missing catalog revision');
+        if (data.revision !== revision.current) {
+          if (!Array.isArray(data.products)) throw new Error('Invalid catalog');
+          const list = data.products.filter(p => p.active !== false);
+          setProducts(list);
+          revision.current = data.revision;
+          localStorageSafe(STORAGE_KEY, list);
         }
-      })
-      .catch(() => {
-        const stored = typeof window !== 'undefined' ? window.localStorage.getItem(STORAGE_KEY) : null;
-        if (stored) {
-          try {
-            const parsedStored = JSON.parse(stored);
-            if (Array.isArray(parsedStored) && parsedStored.length > 0) {
-              setProducts(parsedStored.filter((p: Product) => p.active !== false));
-              return;
-            }
-          } catch {}
-        }
-        setProducts(loadProducts());
-      });
+        setCatalogError(false);
+      } while (queued.current);
+    } catch { setCatalogError(true); }
+    finally { loading.current = false; }
   }, []);
 
   useEffect(() => {
     refreshProducts();
-    const pollInterval = setInterval(refreshProducts, 3000);
-
-    const storedCart = window.localStorage.getItem('gemtide-cart');
-    if (storedCart) {
-      try {
-        setCart(JSON.parse(storedCart));
-      } catch {}
-    }
-
-    const storedFavorites = window.localStorage.getItem('gemtide-favorites');
-    if (storedFavorites) {
-      try {
-        setFavorites(JSON.parse(storedFavorites));
-      } catch {}
-    }
-
+    const check = () => { if (!document.hidden) void refreshProducts(); };
+    const onPublish = (event: StorageEvent) => {
+      if (event.key === 'gemtide-published') void refreshProducts();
+    };
+    const pollInterval = setInterval(check, 5000);
+    document.addEventListener('visibilitychange', check);
     const handleScroll = () => {
       setScrolled(window.scrollY > 30);
     };
 
     window.addEventListener('scroll', handleScroll);
     window.addEventListener('focus', refreshProducts);
-    window.addEventListener('storage', refreshProducts);
+    window.addEventListener('storage', onPublish);
 
     return () => {
       clearInterval(pollInterval);
+      document.removeEventListener('visibilitychange', check);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('focus', refreshProducts);
-      window.removeEventListener('storage', refreshProducts);
+      window.removeEventListener('storage', onPublish);
     };
   }, [refreshProducts]);
 
   useEffect(() => {
-    window.localStorage.setItem('gemtide-cart', JSON.stringify(cart));
+    localStorageSafe('gemtide-cart', cart);
   }, [cart]);
 
   useEffect(() => {
-    window.localStorage.setItem('gemtide-favorites', JSON.stringify(favorites));
+    localStorageSafe('gemtide-favorites', favorites);
   }, [favorites]);
 
   const toggleFavorite = (id: number, e: React.MouseEvent) => {
@@ -164,38 +156,14 @@ const LandingPage: React.FC = () => {
     setFavorites(prev => 
       prev.includes(id) ? prev.filter(favId => favId !== id) : [...prev, id]
     );
-    fetch('/api/products/like', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ productId: id, liked: !isLiked })
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          setProducts(prev => prev.map(p => p.id === id ? { ...p, likes: data.likes } : p));
-        }
-      })
-      .catch(err => console.error('Failed to sync like action:', err));
+    request<{ likes: number }>('/api/products/like', { productId: id, liked: !isLiked })
+      .then(data => setProducts(prev => prev.map(p => p.id === id ? { ...p, likes: data.likes } : p)))
+      .catch(() => console.warn('Favorite retained on this device only.'));
   };
 
-  const filteredProducts = products
-    .filter(p => {
-      const cat = (p.category || '').toLowerCase();
-      if (cat === 'bags' || cat === 't-shirts' || cat === 'artifacts') return false;
-      return true;
-    })
-    .filter(p => {
-      if (activeCategory === 'All') return true;
-      const cat = (p.category || '').toLowerCase();
-      const name = p.name.toLowerCase();
-      if (activeCategory === 'Rings') return cat === 'rings' || name.includes('ring') || name.includes('signet') || name.includes('band');
-      if (activeCategory === 'Chains') return cat === 'chains' || name.includes('chain') || name.includes('pendant') || name.includes('crux') || name.includes('cuban');
-      if (activeCategory === 'Watches') return cat === 'watches' || name.includes('chronograph') || name.includes('watch') || name.includes('obsidian');
-      if (activeCategory === 'Apparel') return cat === 'apparel' || name.includes('kurta') || name.includes('clothing') || name.includes('silk');
-      return true;
-    });
+  const filteredProducts = products.filter(p =>
+    activeCategory === 'All' || (p.category || 'Rings').trim().toLowerCase() === activeCategory.toLowerCase()
+  );
 
   const addToCart = (product: Product, e?: React.MouseEvent) => {
     if (e) {
@@ -249,8 +217,9 @@ const LandingPage: React.FC = () => {
 
   const cartItemsCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  const handleCheckoutSubmit = (e: React.FormEvent) => {
+  const handleCheckoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (placing) return;
     if (!checkoutForm.name || !checkoutForm.phone || !checkoutForm.address) {
       alert('Please fill in all details.');
       return;
@@ -288,36 +257,36 @@ ${orderLines}
 Thank you for shopping with GemTide!`;
 
     const orderData = {
-      id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
+      id: '',
       date: new Date().toISOString(),
       customerName: checkoutForm.name,
       customerPhone: checkoutForm.phone,
       customerAddress: checkoutForm.address,
       paymentMethod: paymentMethodText,
       items: cart.map(item => ({
-        name: item.product.name,
+        productId: item.product.id, name: item.product.name,
         quantity: item.quantity,
         price: effectivePrice(item.product.price, item.product.offer)
       })),
       grandTotal: grandTotal
     };
 
-    fetch('/api/orders', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(orderData)
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (data.success) {
-          console.log('Order saved to database.');
-          refreshProducts();
-        }
-      })
-      .catch(err => console.error('Error saving order:', err));
-
+    const fingerprint = JSON.stringify([checkoutForm, orderData.items]);
+    if (attempt.current.fingerprint !== fingerprint) {
+      attempt.current = { fingerprint, id: 'ORD-' + crypto.randomUUID() };
+    }
+    orderData.id = attempt.current.id;
+    setPlacing(true);
+    setOrderError('');
+    try {
+      await request('/api/orders', orderData);
+    } catch (error) {
+      setOrderError((error as Error).message + ' Your cart is still here.');
+      refreshProducts();
+      return;
+    } finally { setPlacing(false); }
+    attempt.current.fingerprint = '';
+    localStorageSafe('gemtide-cart', []);
     const encodedMessage = encodeURIComponent(message);
     const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodedMessage}`;
 
@@ -325,7 +294,7 @@ Thank you for shopping with GemTide!`;
     setCheckoutForm({ name: '', phone: '', address: '', paymentMethod: 'phonepe' });
     setIsCheckoutOpen(false);
     setOrderSuccess(true);
-    window.open(whatsappUrl, '_blank');
+    window.location.assign(whatsappUrl);
   };
 
   return (
@@ -337,6 +306,7 @@ Thank you for shopping with GemTide!`;
       <div className="absolute top-[170vh] left-[-20%] w-[65vw] h-[65vw] rounded-full blur-[200px] ambient-glow-3 pointer-events-none z-0" />
       <div className="absolute bottom-[20vh] right-[-15%] w-[50vw] h-[50vw] rounded-full blur-[180px] ambient-glow-1 pointer-events-none z-0" />
 
+      {catalogError && <div role="alert" className="fixed bottom-4 left-4 z-50 bg-white p-3 shadow rounded">Catalog unavailable. Prices may be outdated. <button onClick={refreshProducts}>Retry</button></div>}
       <WhatsAppChat />
 
       {/* Navbar - Modern Light Glassmorphic Pill */}
@@ -525,7 +495,7 @@ Thank you for shopping with GemTide!`;
               </div>
             </div>
 
-            <Hero3D />
+            <Hero3D image={products[0]?.image} />
 
             {/* Floating details tags */}
             <div className="absolute inset-0 flex flex-col justify-between p-2.5 sm:p-4 pointer-events-none z-10 font-tech">
@@ -631,9 +601,10 @@ Thank you for shopping with GemTide!`;
                     {/* Image Box */}
                     <div className="relative aspect-[3/4] overflow-hidden bg-slate-50 m-2 sm:m-3 rounded-xl sm:rounded-2xl border border-slate-100">
                       <img
+                        key={product.image}
                         src={product.image}
                         alt={product.name}
-                        className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-700"
+                        className="w-full h-full object-contain object-center group-hover:scale-[1.02] transition-transform duration-700"
                         loading="lazy"
                       />
 
@@ -669,13 +640,13 @@ Thank you for shopping with GemTide!`;
                     {/* Meta/Text Info */}
                     <div className="p-3.5 sm:p-7 flex flex-col flex-grow">
                       <div className="flex justify-between items-center text-[8px] sm:text-[9px] font-tech text-slate-400 uppercase tracking-[0.15em] sm:tracking-[0.2em] font-semibold">
-                        <span className="truncate max-w-[90px] sm:max-w-none">{product.tag}</span>
+                        <span className="whitespace-pre-wrap break-words min-w-0 normal-case tracking-normal text-xs text-slate-600">{product.tag}</span>
                         {product.stock <= 4 && product.stock > 0 && (
                           <span className="text-brand-green tracking-widest font-bold hidden sm:inline">ONLY {product.stock} LEFT</span>
                         )}
                       </div>
 
-                      <h3 className="font-serif text-sm sm:text-2xl text-slate-900 font-bold mt-1.5 sm:mt-3 group-hover:text-brand-green transition-colors duration-300 line-clamp-1">
+                      <h3 className="font-serif text-sm sm:text-2xl text-slate-900 font-bold mt-1.5 sm:mt-3 group-hover:text-brand-green transition-colors duration-300 break-words">
                         {product.name}
                       </h3>
 
@@ -763,9 +734,10 @@ Thank you for shopping with GemTide!`;
                     {/* Image Box */}
                     <div className="relative aspect-[3/4] overflow-hidden bg-slate-50 m-2 sm:m-3 rounded-xl sm:rounded-2xl border border-slate-100">
                       <img
+                        key={product.image}
                         src={product.image}
                         alt={product.name}
-                        className="w-full h-full object-cover object-center group-hover:scale-[1.02] transition-transform duration-700"
+                        className="w-full h-full object-contain object-center group-hover:scale-[1.02] transition-transform duration-700"
                         loading="lazy"
                       />
 
@@ -801,13 +773,13 @@ Thank you for shopping with GemTide!`;
                     {/* Meta/Text Info */}
                     <div className="p-3.5 sm:p-7 flex flex-col flex-grow">
                       <div className="flex justify-between items-center text-[8px] sm:text-[9px] font-tech text-slate-400 uppercase tracking-[0.15em] sm:tracking-[0.2em] font-semibold">
-                        <span className="truncate max-w-[90px] sm:max-w-none">{product.tag}</span>
+                        <span className="whitespace-pre-wrap break-words min-w-0 normal-case tracking-normal text-xs text-slate-600">{product.tag}</span>
                         {product.stock <= 4 && product.stock > 0 && (
                           <span className="text-brand-green tracking-widest font-bold hidden sm:inline">ONLY {product.stock} LEFT</span>
                         )}
                       </div>
 
-                      <h3 className="font-serif text-sm sm:text-2xl text-slate-900 font-bold mt-1.5 sm:mt-3 group-hover:text-brand-green transition-colors duration-300 line-clamp-1">
+                      <h3 className="font-serif text-sm sm:text-2xl text-slate-900 font-bold mt-1.5 sm:mt-3 group-hover:text-brand-green transition-colors duration-300 break-words">
                         {product.name}
                       </h3>
 
@@ -1272,11 +1244,11 @@ Thank you for shopping with GemTide!`;
                   </div>
                 </div>
 
-                <button
-                  type="submit"
+                {orderError && <p role="alert" className="text-red-700">{orderError}</p>}
+                <button type="submit" disabled={placing}
                   className="w-full bg-brand-green hover:bg-brand-green-dark text-white rounded-full py-4 text-center text-[10px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.25em] transition-all shadow-md mt-6 sm:mt-8"
                 >
-                  Send Order to WhatsApp (+91 70831 03399)
+                  {placing ? 'Saving order…' : 'Send Order to WhatsApp (+91 70831 03399)'}
                 </button>
               </form>
             </motion.div>
