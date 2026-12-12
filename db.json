@@ -145,27 +145,5 @@
       "likes": 33
     }
   ],
-  "orders": [
-    {
-      "id": "ORD-4829",
-      "date": "2026-06-30T09:30:00.000Z",
-      "customerName": "Abhishek Bodkhe",
-      "customerPhone": "+91 70831 03399",
-      "customerAddress": "Koregaon Park, Pune, Maharashtra - 411001",
-      "paymentMethod": "PhonePe (UPI)",
-      "items": [
-        {
-          "name": "Aurelia Serpent Band",
-          "quantity": 1,
-          "price": 1499
-        },
-        {
-          "name": "Jade-Cut Statement Signet",
-          "quantity": 1,
-          "price": 1614.15
-        }
-      ],
-      "grandTotal": 3773.6
-    }
-  ]
+  "orders": []
 }
