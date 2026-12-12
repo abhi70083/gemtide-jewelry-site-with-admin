@@ -253,7 +253,7 @@ const LandingPage: React.FC = () => {
     else if (checkoutForm.paymentMethod === 'paytm') paymentMethodText = 'Paytm (UPI)';
     else if (checkoutForm.paymentMethod === 'other') paymentMethodText = 'Other UPI App';
 
-    const message = `*GemTide Jewelry - New Order* ✦
+    const message = `*GemTide Collection - New Order* ✦
 ----------------------------------
 *Customer Details:*
 • Name: ${checkoutForm.name}
@@ -270,7 +270,7 @@ ${orderLines}
 *Delivery Fee:* ${deliveryFee === 0 ? 'FREE' : formatPrice(deliveryFee)}
 *Grand Total:* ${formatPrice(grandTotal)}
 ----------------------------------
-Thank you for shopping with GemTide!`;
+Thank you for shopping with GemTide Collection!`;
 
     const orderData = {
       id: '',
@@ -324,7 +324,7 @@ Thank you for shopping with GemTide!`;
           <a className="gt-desktop" href="#about">Our story</a>
           <a className="gt-desktop" href="#contact">Contact</a>
         </nav>
-        <a href="#top" className="gt-logo" onClick={()=>setIsMenuOpen(false)}>GEMTIDE</a>
+        <a href="#top" className="gt-logo" onClick={()=>setIsMenuOpen(false)}>GEMTIDE<span>Collection</span></a>
         <nav aria-label="Shopping tools">
           <button aria-label="Search" onClick={()=>{browse();searchRef.current?.focus({preventScroll:true})}}><Search/></button>
           <button aria-label="Saved items" aria-pressed={saved} onClick={()=>browse(!saved)}><Heart fill={saved?'currentColor':'none'}/>{savedCount>0&&<small>{savedCount}</small>}</button>
@@ -336,7 +336,7 @@ Thank you for shopping with GemTide!`;
         {feature && <section className="gt-hero" aria-label="Featured pieces">
           <div className="gt-scene" key={feature.id}><Photo product={feature} eager/></div>
           <div className="gt-intro">
-            <div className="gt-label"><span/> The GemTide edit</div>
+            <div className="gt-label"><span/> The GemTide Collection edit</div>
             <h1>Everyday <i>icons.</i></h1>
             <p>Stack a ring, layer a chain, or let one piece do all the talking.</p>
             <button className="gt-cta" onClick={()=>browse()}>Shop the collection <ArrowRight size={18}/></button>
@@ -379,9 +379,9 @@ Thank you for shopping with GemTide!`;
           </div>
         </section>
         <section className="gt-about" id="about"><div><div className="gt-label">Our story · Pune, India</div><h2>Wear it <i>your way.</i></h2></div>
-        <p>GemTide brings together sculptural jewellery and streetwear. We like the contrast of a bold signet with a soft tee, or a polished chain against a worn collar. Start with the pieces you already love and build from there.</p></section>
+        <p>GemTide Collection brings together sculptural jewellery and streetwear. We like the contrast of a bold signet with a soft tee, or a polished chain against a worn collar. Start with the pieces you already love and build from there.</p></section>
       </main>
-      <footer id="contact"><a className="gt-logo" href="#top">GEMTIDE</a><a href="mailto:gemtidecollection@gmail.com">gemtidecollection@gmail.com</a><a href="https://wa.me/917083103399" target="_blank" rel="noreferrer">WhatsApp support ↗</a><a href="#top">Back to top ↑</a></footer>
+      <footer id="contact"><a className="gt-logo" href="#top">GEMTIDE<span>Collection</span></a><a href="mailto:gemtidecollection@gmail.com">gemtidecollection@gmail.com</a><a href="https://wa.me/917083103399" target="_blank" rel="noreferrer">WhatsApp support ↗</a><a href="#top">Back to top ↑</a></footer>
       {selected&&<dialog ref={dialogRef} aria-labelledby="piece-title" className="gt-detail" onCancel={()=>setDetail(null)} onClick={e=>{if(e.target===e.currentTarget)setDetail(null)}}>
         <div><div className="gt-frame"><Photo product={selected} eager/>{heart(selected)}</div>
         <section><button aria-label="Close details" className="gt-close" onClick={()=>setDetail(null)}><X/></button>
@@ -389,7 +389,7 @@ Thank you for shopping with GemTide!`;
         <h2 id="piece-title">{selected.name}</h2>{price(selected)}<p>{selected.tag}</p>
         <p>{selected.stock<1?'Sold out':selected.stock<5?'Only '+selected.stock+' left':'In stock'}</p>
         <button className="gt-cta" disabled={!selected.stock} onClick={()=>{setDetail(null);addToCart(selected)}}>Add to Cart <ShoppingBag size={18}/></button>
-        <a href={'https://wa.me/917083103399?text='+encodeURIComponent('Hi GemTide, I have a question about '+selected.name)} target="_blank" rel="noreferrer">Ask about this piece ↗</a></section></div>
+        <a href={'https://wa.me/917083103399?text='+encodeURIComponent('Hi GemTide Collection, I have a question about '+selected.name)} target="_blank" rel="noreferrer">Ask about this piece ↗</a></section></div>
       </dialog>}
       {/* SHOPPING CART DRAWER */}
       <AnimatePresence>

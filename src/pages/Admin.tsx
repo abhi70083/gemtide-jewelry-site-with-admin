@@ -282,7 +282,7 @@ const AdminPage: React.FC = () => {
             <div className="inline-flex h-14 w-14 rounded-full border border-brand-green/40 items-center justify-center text-brand-green font-serif text-xl font-bold bg-brand-green/10 shadow-lg mb-4">
               GT
             </div>
-            <h1 className="text-2xl font-serif font-bold text-white tracking-wide">GemTide Admin Security</h1>
+            <h1 className="text-2xl font-serif font-bold text-white tracking-wide">GemTide Collection Admin Security</h1>
             <p className="text-xs text-slate-400 mt-1 font-sans">Restricted Merchant Portal</p>
           </div>
 
@@ -348,7 +348,7 @@ const AdminPage: React.FC = () => {
           {/* Footer Back Link */}
           <div className="text-center mt-6">
             <Link to="/" className="text-xs text-slate-500 hover:text-slate-300 transition-colors">
-              ← Return to GemTide Storefront
+              ← Return to GemTide Collection Storefront
             </Link>
           </div>
 
@@ -372,11 +372,11 @@ const AdminPage: React.FC = () => {
         <nav className="mx-auto flex flex-col md:flex-row max-w-[1400px] items-stretch md:items-center justify-between gap-3 sm:gap-4 px-4 sm:px-6 md:px-12">
           <div className="flex items-center justify-between md:justify-start gap-3">
             <div className="flex items-center gap-3">
-              <img src="/logo.png" alt="GemTide" className="h-9 w-9 rounded-xl object-cover border border-brand-green/20 shadow-xs shrink-0" />
+              <img src="/logo.png" alt="GemTide Collection" className="h-9 w-9 rounded-xl object-cover border border-brand-green/20 shadow-xs shrink-0" />
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
                   <span className="text-xs sm:text-sm font-semibold tracking-[0.15em] text-slate-900 font-serif uppercase">
-                    GemTide Portal
+                    GemTide Collection Portal
                   </span>
                   <span className="inline-flex items-center gap-1 text-[8px] sm:text-[9px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full border border-emerald-200">
                     <ShieldCheck className="w-3 h-3 text-emerald-600" />

@@ -4,6 +4,7 @@
 .gt-strip,.gt-nav,.gt-nav nav,.gt-nav button,.gt-controls,.gt-controls button,.gt-caption,.gt-cta,.gt-label,.gt-tools,.gt-search,.gt-sort,.gt-tabs,.gt-tabs button,.gt-buy,.gt-buy button,.gt-heart,.gt-close,.gt-about,.gt footer,.gt-missing{display:flex;align-items:center}
 .gt-strip{background:var(--pine);color:white;justify-content:center;gap:10px;min-height:32px;font-size:12px;letter-spacing:.04em}
 .gt-nav{height:78px;position:sticky;top:0;z-index:30;justify-content:space-between;padding:0 var(--pad);background:var(--paper);border-bottom:1px solid #193f3212}
+.gt-logo span{display:block;text-align:center;font:500 .36em/1.15 sans-serif;letter-spacing:.39em;text-transform:uppercase;margin-top:4px}
 .gt-logo{font:normal 29px/1 Georgia,serif;letter-spacing:.16em}
 .gt-nav .gt-logo{position:absolute;left:50%;transform:translateX(-49%)}
 .gt-nav nav{gap:2.2vw}
